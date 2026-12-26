@@ -1,0 +1,2576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Khanz Docs</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'system-ui', 'sans-serif'],
+          },
+          borderRadius: {
+            'squircle': '26px',
+            'squircle-sm': '18px',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Core Client-Side Libraries -->
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+  <script src="https://unpkg.com/mammoth@1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+
+  <style>
+    /* Authentic Apple iOS Liquid Glass Design Tokens */
+    :root {
+      --wallpaper-base: #eef2f6;
+      --glass-surface: rgba(255, 255, 255, 0.56);
+      --glass-surface-strong: rgba(255, 255, 255, 0.72);
+      --glass-surface-subtle: rgba(255, 255, 255, 0.38);
+      --glass-border: rgba(255, 255, 255, 0.65);
+      --glass-border-subtle: rgba(15, 23, 42, 0.06);
+      --glass-shadow: 0 8px 32px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --glass-inset: inset 0 1px 0.5px rgba(255, 255, 255, 0.88), inset 0 -1px 0.5px rgba(255, 255, 255, 0.25);
+      --glass-inset-strong: inset 0 1.5px 1px rgba(255, 255, 255, 0.95), inset 0 -1px 1px rgba(15, 23, 42, 0.03);
+      --text-primary: #111827;
+      --text-secondary: #52525b;
+      --text-tertiary: #71717a;
+      --seg-bg: rgba(120, 120, 128, 0.12);
+      --seg-active-bg: rgba(255, 255, 255, 0.88);
+      --seg-active-shadow: 0 2px 8px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      --accent: #007aff;
+    }
+
+    html.dark {
+      --wallpaper-base: #0c1118;
+      --glass-surface: rgba(28, 34, 46, 0.52);
+      --glass-surface-strong: rgba(30, 36, 48, 0.72);
+      --glass-surface-subtle: rgba(255, 255, 255, 0.06);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-border-subtle: rgba(255, 255, 255, 0.08);
+      --glass-shadow: 0 12px 40px rgba(0, 0, 0, 0.42), 0 1px 2px rgba(0, 0, 0, 0.3);
+      --glass-inset: inset 0 1px 0.5px rgba(255, 255, 255, 0.22), inset 0 -1px 0.5px rgba(255, 255, 255, 0.04);
+      --glass-inset-strong: inset 0 1px 1px rgba(255, 255, 255, 0.26), inset 0 -1px 1px rgba(0, 0, 0, 0.2);
+      --text-primary: #f5f5f7;
+      --text-secondary: #a1a1aa;
+      --text-tertiary: #71717a;
+      --seg-bg: rgba(118, 118, 128, 0.24);
+      --seg-active-bg: rgba(255, 255, 255, 0.16);
+      --seg-active-shadow: 0 2px 8px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      --accent: #0a84ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text-primary);
+      background-color: var(--wallpaper-base);
+      letter-spacing: -0.011em;
+      overflow-x: hidden;
+      transition: background-color 0.4s ease, color 0.3s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Calm Organic Apple-Style Wallpaper Canvas */
+    .wallpaper-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(ellipse 68% 58% at 14% 12%, rgba(219, 234, 254, 0.92), transparent 65%),
+        radial-gradient(ellipse 60% 52% at 86% 10%, rgba(226, 232, 240, 0.9), transparent 62%),
+        radial-gradient(ellipse 62% 55% at 78% 86%, rgba(220, 238, 232, 0.78), transparent 64%),
+        radial-gradient(ellipse 58% 50% at 18% 84%, rgba(235, 232, 246, 0.72), transparent 65%),
+        linear-gradient(160deg, #f7f9fc 0%, #e9eef4 52%, #f1f4f8 100%);
+    }
+
+    html.dark .wallpaper-canvas {
+      background:
+        radial-gradient(ellipse 68% 58% at 15% 12%, rgba(30, 48, 72, 0.78), transparent 65%),
+        radial-gradient(ellipse 60% 52% at 85% 14%, rgba(36, 42, 58, 0.85), transparent 62%),
+        radial-gradient(ellipse 62% 55% at 76% 88%, rgba(22, 46, 56, 0.72), transparent 64%),
+        radial-gradient(ellipse 58% 50% at 18% 82%, rgba(34, 38, 52, 0.7), transparent 65%),
+        linear-gradient(160deg, #0b1017 0%, #111824 55%, #0c121b 100%);
+    }
+
+    /* True Liquid Glass Materiality */
+    .liquid-glass {
+      background: var(--glass-surface);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow), var(--glass-inset);
+    }
+
+    .liquid-glass-strong {
+      background: var(--glass-surface-strong);
+      backdrop-filter: blur(36px) saturate(190%);
+      -webkit-backdrop-filter: blur(36px) saturate(190%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow), var(--glass-inset-strong);
+    }
+
+    /* Navigation Capsule */
+    .nav-capsule {
+      background: var(--glass-surface-strong);
+      backdrop-filter: blur(32px) saturate(190%);
+      -webkit-backdrop-filter: blur(32px) saturate(190%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06), var(--glass-inset-strong);
+    }
+
+    /* Segmented Control */
+    .seg-track {
+      position: relative;
+      background: var(--seg-bg);
+      padding: 3px;
+      border-radius: 999px;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Interactive Liquid Glass Sliding Pill Lens */
+    .seg-pill {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      bottom: 3px;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 0;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.78) 100%);
+      backdrop-filter: blur(18px) saturate(210%);
+      -webkit-backdrop-filter: blur(18px) saturate(210%);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow:
+        0 3px 10px rgba(15, 23, 42, 0.1),
+        0 1px 2px rgba(15, 23, 42, 0.06),
+        inset 0 1.5px 1px rgba(255, 255, 255, 1),
+        inset 0 -1px 1px rgba(15, 23, 42, 0.04);
+      transform-origin: center center;
+      transition:
+        transform 0.42s cubic-bezier(0.22, 1.25, 0.36, 1),
+        width 0.38s cubic-bezier(0.22, 1.15, 0.36, 1),
+        box-shadow 0.25s ease,
+        background 0.25s ease;
+      will-change: transform, width;
+    }
+
+    html.dark .seg-pill {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.12) 100%);
+      border-color: rgba(255, 255, 255, 0.28);
+      box-shadow:
+        0 4px 14px rgba(0, 0, 0, 0.36),
+        inset 0 1px 1px rgba(255, 255, 255, 0.35),
+        inset 0 -1px 1px rgba(0, 0, 0, 0.2);
+    }
+
+    .seg-pill.dragging {
+      transition: box-shadow 0.18s ease, background 0.18s ease;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(240, 246, 255, 0.72) 100%);
+      box-shadow:
+        0 8px 22px rgba(15, 23, 42, 0.14),
+        0 2px 6px rgba(0, 122, 255, 0.12),
+        inset 0 2px 1.5px rgba(255, 255, 255, 1),
+        inset 0 -1.5px 2px rgba(0, 122, 255, 0.1);
+    }
+
+    html.dark .seg-pill.dragging {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0%, rgba(160, 200, 255, 0.16) 100%);
+      border-color: rgba(255, 255, 255, 0.42);
+      box-shadow:
+        0 10px 26px rgba(0, 0, 0, 0.48),
+        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.48),
+        inset 0 -1px 2px rgba(10, 132, 255, 0.22);
+    }
+
+    .seg-pill::after {
+      content: '';
+      position: absolute;
+      inset: 1px 6px auto 6px;
+      height: 44%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0));
+      opacity: 0.75;
+      pointer-events: none;
+    }
+
+    html.dark .seg-pill::after {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0));
+    }
+
+    .seg-btn {
+      position: relative;
+      z-index: 1;
+      color: var(--text-secondary);
+      transition: color 0.25s ease, transform 0.2s ease;
+    }
+
+    .seg-btn.active {
+      color: var(--text-primary);
+    }
+
+    /* iOS Pull-Down / Swipe-Down Liquid Glass Sheet Overlay */
+    #pull-glass-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      pointer-events: none;
+      opacity: 0;
+      backdrop-filter: blur(0px) saturate(100%);
+      -webkit-backdrop-filter: blur(0px) saturate(100%);
+      background: rgba(15, 23, 42, 0.04);
+      transition: opacity 0.35s ease, backdrop-filter 0.35s ease, -webkit-backdrop-filter 0.35s ease;
+    }
+
+    #pull-glass-backdrop.active {
+      pointer-events: auto;
+    }
+
+    #pull-glass-sheet {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      width: min(92vw, 560px);
+      z-index: 61;
+      transform: translate(-50%, -115%) scale(0.96);
+      border-radius: 0 0 32px 32px;
+      padding: 20px 22px 22px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0.62) 100%);
+      backdrop-filter: blur(36px) saturate(210%);
+      -webkit-backdrop-filter: blur(36px) saturate(210%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-top: none;
+      box-shadow:
+        0 24px 60px rgba(15, 23, 42, 0.16),
+        inset 0 -1.5px 1px rgba(255, 255, 255, 0.9),
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.6);
+      transition: transform 0.48s cubic-bezier(0.22, 1.18, 0.36, 1), opacity 0.3s ease;
+      opacity: 0;
+      pointer-events: none;
+      touch-action: none;
+    }
+
+    html.dark #pull-glass-sheet {
+      background: linear-gradient(180deg, rgba(32, 38, 52, 0.82) 0%, rgba(22, 27, 38, 0.66) 100%);
+      border-color: rgba(255, 255, 255, 0.22);
+      box-shadow:
+        0 26px 64px rgba(0, 0, 0, 0.52),
+        inset 0 -1px 1px rgba(255, 255, 255, 0.28);
+    }
+
+    #pull-glass-sheet.open {
+      pointer-events: auto;
+      opacity: 1;
+      transform: translate(-50%, 0%) scale(1);
+    }
+
+    #pull-glass-sheet.dragging {
+      transition: none;
+    }
+
+    .pull-indicator-bar {
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(120, 120, 128, 0.38);
+      margin: 14px auto 0;
+      transition: width 0.2s ease, background-color 0.2s ease;
+    }
+    #pull-glass-sheet:hover .pull-indicator-bar {
+      width: 48px;
+      background: rgba(120, 120, 128, 0.55);
+    }
+
+    .seg-btn {
+      color: var(--text-secondary);
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .seg-btn.active {
+      background: var(--seg-active-bg);
+      color: var(--text-primary);
+      box-shadow: var(--seg-active-shadow);
+    }
+
+    /* Bento Tool Card with Specular Sheen & Spring Press */
+    .tool-card {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.32s ease,
+                  background-color 0.25s ease,
+                  border-color 0.25s ease;
+    }
+
+    .tool-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 42%);
+      opacity: 0.45;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    html.dark .tool-card::before {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 42%);
+    }
+
+    .tool-card:hover {
+      transform: translateY(-3px);
+      background: var(--glass-surface-strong);
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.1), var(--glass-inset-strong);
+    }
+
+    .tool-card:hover::before { opacity: 0.8; }
+
+    .tool-card:active {
+      transform: scale(0.985);
+    }
+
+    /* Tactile iOS Pill Button */
+    .ios-btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-radius: 999px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      box-shadow: 0 4px 14px rgba(0, 122, 255, 0.24), inset 0 1px 0.5px rgba(255, 255, 255, 0.35);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease, box-shadow 0.2s ease;
+    }
+    .ios-btn-primary:hover { filter: brightness(1.06); }
+    .ios-btn-primary:active { transform: scale(0.985); }
+
+    .ios-btn-secondary {
+      background: var(--glass-surface-subtle);
+      color: var(--text-primary);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      font-weight: 500;
+      box-shadow: var(--glass-inset);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+    }
+    .ios-btn-secondary:hover { background: var(--glass-surface-strong); }
+    .ios-btn-secondary:active { transform: scale(0.985); }
+
+    /* Dropzone */
+    .dropzone {
+      border: 1.5px dashed rgba(100, 116, 139, 0.32);
+      background: var(--glass-surface-subtle);
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    html.dark .dropzone {
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    .dropzone:hover {
+      border-color: var(--accent);
+      background: rgba(0, 122, 255, 0.04);
+    }
+    .dropzone.drag-over {
+      border-color: var(--accent);
+      background: rgba(0, 122, 255, 0.09);
+      transform: scale(1.008);
+    }
+
+    /* Native Inputs */
+    .ios-input {
+      background: var(--glass-surface-subtle);
+      border: 1px solid var(--glass-border-subtle);
+      color: var(--text-primary);
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .ios-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.16);
+    }
+
+    /* Minimal Scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(120, 120, 128, 0.28); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(120, 120, 128, 0.45); }
+  </style>
+</head>
+<body class="font-sans antialiased">
+  <!-- Calm Organic Apple Wallpaper -->
+  <div class="wallpaper-canvas" aria-hidden="true"></div>
+
+  <!-- iOS Pull-Down / Swipe-Down Liquid Glass Curtain -->
+  <div id="pull-glass-backdrop" aria-hidden="true"></div>
+  <aside id="pull-glass-sheet" aria-label="Quick Liquid Glass Controls">
+    <div class="flex items-center justify-between gap-3 mb-4">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.55)]"></span>
+        <div>
+          <div class="text-[14px] font-semibold tracking-[-0.015em]">Khanz Docs · On-Device</div>
+          <div class="text-[12px]" style="color: var(--text-secondary);">All 11 tools run privately in your browser</div>
+        </div>
+      </div>
+      <button type="button" id="pull-close-btn" class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-[13px]" aria-label="Close panel">✕</button>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+      <button type="button" onclick="quickJumpTool('merge-pdf')" class="liquid-glass rounded-2xl px-3 py-2.5 text-left text-[13px] font-medium hover:scale-[1.02] active:scale-[0.98] transition-transform">Merge PDFs</button>
+      <button type="button" onclick="quickJumpTool('compress-pdf')" class="liquid-glass rounded-2xl px-3 py-2.5 text-left text-[13px] font-medium hover:scale-[1.02] active:scale-[0.98] transition-transform">Compress PDF</button>
+      <button type="button" onclick="quickJumpTool('pdf-to-word')" class="liquid-glass rounded-2xl px-3 py-2.5 text-left text-[13px] font-medium hover:scale-[1.02] active:scale-[0.98] transition-transform">PDF to Word</button>
+      <button type="button" onclick="quickJumpTool('heic-convert')" class="liquid-glass rounded-2xl px-3 py-2.5 text-left text-[13px] font-medium hover:scale-[1.02] active:scale-[0.98] transition-transform">HEIC Converter</button>
+      <button type="button" onclick="quickJumpTool('passport-photo')" class="liquid-glass rounded-2xl px-3 py-2.5 text-left text-[13px] font-medium hover:scale-[1.02] active:scale-[0.98] transition-transform">Passport Photo</button>
+      <button type="button" onclick="quickJumpTool('bg-remover')" class="liquid-glass rounded-2xl px-3 py-2.5 text-left text-[13px] font-medium hover:scale-[1.02] active:scale-[0.98] transition-transform">BG Remover</button>
+    </div>
+
+    <div class="pull-indicator-bar" title="Swipe up to close"></div>
+  </aside>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Main Container -->
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-14">
+
+    <!-- Floating Liquid Glass Navigation Capsule -->
+    <header class="nav-capsule rounded-full px-3 sm:px-5 py-2 flex items-center justify-between gap-3 sticky top-4 z-40">
+      <!-- Brand: Khanz Docs (no subtitle) -->
+      <button onclick="closeWorkspace()" class="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-full focus:outline-none group">
+        <div class="w-8 h-8 rounded-[10px] bg-slate-900 dark:bg-white flex items-center justify-center shadow-sm transition-transform group-hover:scale-105">
+          <svg class="w-4 h-4 text-white dark:text-slate-900" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l8 4.5-8 4.5-8-4.5L12 3z"/><path d="M4 12l8 4.5 8-4.5"/><path d="M4 16.5L12 21l8-4.5"/>
+          </svg>
+        </div>
+        <span class="font-semibold text-[15px] tracking-[-0.02em] leading-none">Khanz Docs</span>
+      </button>
+
+      <!-- Centered Pill Segmented Control -->
+      <nav id="category-nav" class="seg-track hidden sm:flex items-center">
+        <div class="seg-pill" aria-hidden="true"></div>
+        <button data-cat="all" class="seg-btn active px-4 py-1.5 rounded-full text-[13px] font-medium">All</button>
+        <button data-cat="documents" class="seg-btn px-4 py-1.5 rounded-full text-[13px] font-medium">Documents</button>
+        <button data-cat="images" class="seg-btn px-4 py-1.5 rounded-full text-[13px] font-medium">Images</button>
+      </nav>
+
+      <!-- Clean Light/Dark Appearance Toggle -->
+      <button id="theme-toggle" aria-label="Toggle appearance" class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
+        <!-- Moon shown in Light Mode -->
+        <svg class="w-[18px] h-[18px] block dark:hidden text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <!-- Sun shown in Dark Mode -->
+        <svg class="w-[18px] h-[18px] hidden dark:block text-slate-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Mobile Segmented Control -->
+    <div class="sm:hidden mt-4 flex justify-center">
+      <nav id="category-nav-mobile" class="seg-track flex items-center w-full max-w-xs justify-between">
+        <div class="seg-pill" aria-hidden="true"></div>
+        <button data-cat="all" class="seg-btn active flex-1 py-1.5 rounded-full text-[13px] font-medium">All</button>
+        <button data-cat="documents" class="seg-btn flex-1 py-1.5 rounded-full text-[13px] font-medium">Documents</button>
+        <button data-cat="images" class="seg-btn flex-1 py-1.5 rounded-full text-[13px] font-medium">Images</button>
+      </nav>
+    </div>
+
+    <!-- HOME VIEW: Bento Tool Grid -->
+    <main id="home-view" class="mt-10 sm:mt-14 transition-opacity duration-300">
+      <div class="text-center max-w-xl mx-auto mb-10 sm:mb-12">
+        <h1 class="text-3xl sm:text-[42px] font-semibold tracking-[-0.03em] leading-[1.12]">
+          Documents &amp; Images, handled privately.
+        </h1>
+        <p class="mt-3.5 text-[15px] leading-relaxed" style="color: var(--text-secondary);">
+          Everything runs locally in your browser. Files never leave your device.
+        </p>
+      </div>
+
+      <!-- Tool Grid -->
+      <div id="tools-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5"></div>
+    </main>
+
+    <!-- WORKSPACE VIEW: Floating Liquid Glass Sheet -->
+    <section id="workspace-view" class="hidden mt-8 max-w-3xl mx-auto">
+      <div class="mb-4 flex items-center justify-between">
+        <button onclick="closeWorkspace()" class="ios-btn-secondary inline-flex items-center gap-1.5 px-4 py-2 text-[13px]">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          All Tools
+        </button>
+        <span id="workspace-badge" class="text-[12px] font-medium px-3 py-1 rounded-full liquid-glass" style="color: var(--text-secondary);"></span>
+      </div>
+
+      <div class="liquid-glass-strong rounded-squircle p-6 sm:p-8">
+        <div class="flex items-center gap-4 mb-6 pb-6 border-b" style="border-color: var(--glass-border-subtle);">
+          <div id="workspace-icon" class="w-12 h-12 rounded-[14px] flex items-center justify-center shrink-0 border border-white/50 dark:border-white/10 shadow-sm"></div>
+          <div>
+            <h2 id="workspace-title" class="text-xl sm:text-2xl font-semibold tracking-[-0.025em]"></h2>
+            <p id="workspace-desc" class="text-[14px] mt-0.5" style="color: var(--text-secondary);"></p>
+          </div>
+        </div>
+
+        <!-- Dynamic Tool Content -->
+        <div id="workspace-body"></div>
+      </div>
+    </section>
+
+    <!-- Minimal Footer -->
+    <footer class="mt-16 text-center text-[13px] font-medium tracking-[-0.01em]" style="color: var(--text-tertiary);">
+      Khanz
+    </footer>
+  </div>
+
+  <!-- Offscreen HTML render area for Word -> PDF -->
+  <div id="offscreen-render" style="position:fixed; left:-9999px; top:0; width:794px; background:#fff; color:#111; padding:48px; font-family:-apple-system,Arial,sans-serif;"></div>
+
+  <script>
+    // Configure PDF.js worker
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // -------------------------------------------------------------------------
+    // Tool Definitions (7 Document Tools + 4 Image Tools)
+    // Soft Apple HIG pastel/monochrome glass squircle tints
+    // -------------------------------------------------------------------------
+    const TOOLS = [
+      // DOCUMENT SUITE
+      {
+        id: 'merge-pdf', category: 'documents',
+        title: 'Merge PDFs',
+        desc: 'Combine multiple PDFs in your chosen order.',
+        tint: 'bg-blue-500/12 text-blue-600 dark:bg-blue-400/15 dark:text-blue-300',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>`
+      },
+      {
+        id: 'split-pdf', category: 'documents',
+        title: 'Split PDF',
+        desc: 'Extract all pages as ZIP or custom ranges.',
+        tint: 'bg-indigo-500/12 text-indigo-600 dark:bg-indigo-400/15 dark:text-indigo-300',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg>`
+      },
+      {
+        id: 'compress-pdf', category: 'documents',
+        title: 'Compress PDF',
+        desc: 'Target an exact file size in KB or MB.',
+        tint: 'bg-slate-500/12 text-slate-700 dark:bg-slate-300/15 dark:text-slate-200',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>`
+      },
+      {
+        id: 'pdf-to-word', category: 'documents',
+        title: 'PDF to Word',
+        desc: 'Export as editable .docx text or page images.',
+        tint: 'bg-sky-500/12 text-sky-600 dark:bg-sky-400/15 dark:text-sky-300',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>`
+      },
+      {
+        id: 'word-to-pdf', category: 'documents',
+        title: 'Word to PDF',
+        desc: 'Convert .docx documents to multi-page PDF.',
+        tint: 'bg-blue-600/10 text-blue-700 dark:bg-blue-400/15 dark:text-blue-200',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg>`
+      },
+      {
+        id: 'pdf-to-pptx', category: 'documents',
+        title: 'PDF to PowerPoint',
+        desc: 'Turn PDF pages into a 16:9 .pptx deck.',
+        tint: 'bg-amber-500/12 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>`
+      },
+      {
+        id: 'pptx-to-pdf', category: 'documents',
+        title: 'PowerPoint to PDF',
+        desc: 'Export .pptx slides to a widescreen PDF.',
+        tint: 'bg-orange-500/12 text-orange-700 dark:bg-orange-400/15 dark:text-orange-300',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`
+      },
+      // IMAGE SUITE
+      {
+        id: 'jpg-to-png', category: 'images',
+        title: 'JPEG to PNG',
+        desc: 'Batch convert JPG images losslessly to PNG.',
+        tint: 'bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>`
+      },
+      {
+        id: 'png-to-jpg', category: 'images',
+        title: 'PNG to JPEG',
+        desc: 'Convert PNGs with custom fill & quality.',
+        tint: 'bg-teal-500/12 text-teal-700 dark:bg-teal-400/15 dark:text-teal-300',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg>`
+      },
+      {
+        id: 'heic-convert', category: 'images',
+        title: 'HEIC Converter',
+        desc: 'Convert iPhone HEIC/HEIF to JPEG or PNG.',
+        tint: 'bg-zinc-500/12 text-zinc-700 dark:bg-zinc-300/15 dark:text-zinc-200',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 18h.01"/></svg>`
+      },
+      {
+        id: 'compress-image', category: 'images',
+        title: 'Compress Image',
+        desc: 'Compress photos to an exact KB or MB size.',
+        tint: 'bg-cyan-500/12 text-cyan-700 dark:bg-cyan-400/15 dark:text-cyan-300',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg>`
+      },
+      {
+        id: 'passport-photo', category: 'images',
+        title: 'Passport Photo Maker',
+        desc: 'Indian Passport, PAN, Visa & custom sizes.',
+        tint: 'bg-violet-500/12 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="12" cy="10" r="3"/><path d="M7 18c1.2-2.2 3-3.2 5-3.2s3.8 1 5 3.2"/></svg>`
+      },
+      {
+        id: 'bg-remover', category: 'images',
+        title: 'BG Remover & Color',
+        desc: 'Remove background & apply custom colors.',
+        tint: 'bg-rose-500/12 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/></svg>`
+      }
+    ];
+
+    let activeCategory = 'all';
+
+    // -------------------------------------------------------------------------
+    // UI Helpers: Toast, Format Bytes, Download
+    // -------------------------------------------------------------------------
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const dotColors = {
+        info: 'bg-sky-500',
+        success: 'bg-emerald-500',
+        error: 'bg-rose-500'
+      };
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto liquid-glass-strong rounded-2xl px-4 py-3 text-[13px] font-medium flex items-center gap-2.5 transition-all duration-300 translate-y-3 opacity-0';
+      el.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0 ${dotColors[type] || dotColors.info}"></span><span class="flex-1">${msg}</span>`;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('translate-y-3', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('translate-y-3', 'opacity-0');
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast(`Saved ${filename}`, 'success');
+    }
+
+    function bindDropzone(zoneId, inputId, onFiles) {
+      const zone = document.getElementById(zoneId);
+      const input = document.getElementById(inputId);
+      if (!zone || !input) return;
+      zone.addEventListener('click', () => input.click());
+      input.addEventListener('change', (e) => {
+        if (e.target.files?.length) onFiles(Array.from(e.target.files));
+        input.value = '';
+      });
+      ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, (e) => {
+        e.preventDefault(); e.stopPropagation(); zone.classList.add('drag-over');
+      }));
+      ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, (e) => {
+        e.preventDefault(); e.stopPropagation(); zone.classList.remove('drag-over');
+      }));
+      zone.addEventListener('drop', (e) => {
+        if (e.dataTransfer.files?.length) onFiles(Array.from(e.dataTransfer.files));
+      });
+    }
+
+    function createDropzoneHTML(zoneId, inputId, accept, multiple, title, subtitle) {
+      return `
+        <div id="${zoneId}" class="dropzone rounded-squircle-sm p-8 sm:p-10 text-center cursor-pointer">
+          <input id="${inputId}" type="file" accept="${accept}" ${multiple ? 'multiple' : ''} class="hidden" />
+          <div class="w-11 h-11 rounded-2xl bg-black/[0.04] dark:bg-white/[0.08] border border-black/[0.05] dark:border-white/[0.1] mx-auto flex items-center justify-center mb-3">
+            <svg class="w-5 h-5 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></svg>
+          </div>
+          <div class="font-medium text-[15px] tracking-[-0.01em]">${title}</div>
+          <div class="text-[13px] mt-1" style="color: var(--text-tertiary);">${subtitle}</div>
+        </div>
+      `;
+    }
+
+    function createProgressHTML(id) {
+      return `
+        <div id="${id}-wrap" class="hidden mt-5">
+          <div class="flex justify-between text-[12px] font-medium mb-1.5" style="color: var(--text-secondary);">
+            <span id="${id}-label">Processing...</span>
+            <span id="${id}-pct">0%</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full overflow-hidden" style="background: var(--seg-bg);">
+            <div id="${id}-bar" class="h-full rounded-full transition-all duration-200" style="width:0%; background: var(--accent);"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function setProgress(id, pct, label) {
+      const wrap = document.getElementById(`${id}-wrap`);
+      if (!wrap) return;
+      wrap.classList.remove('hidden');
+      document.getElementById(`${id}-bar`).style.width = `${Math.min(100, Math.max(0, pct))}%`;
+      document.getElementById(`${id}-pct`).textContent = `${Math.round(pct)}%`;
+      if (label) document.getElementById(`${id}-label`).textContent = label;
+    }
+
+    // -------------------------------------------------------------------------
+    // Render Bento Grid & Navigation
+    // -------------------------------------------------------------------------
+    function renderTools() {
+      const grid = document.getElementById('tools-grid');
+      const filtered = activeCategory === 'all' ? TOOLS : TOOLS.filter(t => t.category === activeCategory);
+      grid.innerHTML = filtered.map(t => `
+        <button onclick="openTool('${t.id}')" class="tool-card liquid-glass rounded-squircle p-5 text-left flex flex-col justify-between min-h-[158px] group">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-11 h-11 rounded-[13px] ${t.tint} flex items-center justify-center border border-white/60 dark:border-white/10 shadow-sm">
+                ${t.icon}
+              </div>
+              <span class="text-[11px] font-medium" style="color: var(--text-tertiary);">
+                ${t.category === 'documents' ? 'Document' : 'Image'}
+              </span>
+            </div>
+            <h3 class="text-[16px] font-semibold tracking-[-0.02em]">${t.title}</h3>
+            <p class="text-[13px] mt-1 leading-snug" style="color: var(--text-secondary);">${t.desc}</p>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function setCategory(cat) {
+      activeCategory = cat;
+      document.querySelectorAll('#category-nav .seg-btn, #category-nav-mobile .seg-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.cat === cat);
+      });
+      syncAllSegPills();
+      closeWorkspace();
+      renderTools();
+    }
+
+    // -------------------------------------------------------------------------
+    // Interactive Liquid Glass Segmented Slider (Drag, Swipe & Velocity Stretch)
+    // -------------------------------------------------------------------------
+    function positionSegPill(nav, animate = true) {
+      if (!nav) return;
+      const pill = nav.querySelector('.seg-pill');
+      const activeBtn = nav.querySelector('.seg-btn.active');
+      if (!pill || !activeBtn) return;
+
+      const x = activeBtn.offsetLeft - 3;
+      const w = activeBtn.offsetWidth;
+      if (!animate) {
+        const prev = pill.style.transition;
+        pill.style.transition = 'none';
+        pill.style.width = `${w}px`;
+        pill.style.transform = `translate3d(${x}px, 0, 0) scale(1, 1)`;
+        pill.offsetHeight; // force reflow
+        pill.style.transition = prev;
+      } else {
+        pill.style.width = `${w}px`;
+        pill.style.transform = `translate3d(${x}px, 0, 0) scale(1, 1)`;
+      }
+    }
+
+    function syncAllSegPills(animate = true) {
+      document.querySelectorAll('#category-nav, #category-nav-mobile').forEach(nav => {
+        if (nav.offsetParent !== null) positionSegPill(nav, animate);
+      });
+    }
+
+    function setupLiquidSegmentedControl(nav) {
+      if (!nav) return;
+      const pill = nav.querySelector('.seg-pill');
+      const buttons = Array.from(nav.querySelectorAll('.seg-btn'));
+      if (!pill || !buttons.length) return;
+
+      let dragging = false;
+      let startX = 0;
+      let startPillX = 0;
+      let lastX = 0;
+      let lastTime = 0;
+      let currentX = 0;
+      let hasMoved = false;
+      let currentWidth = 0;
+      let suppressNextClick = false;
+      let capturedPointerId = null;
+
+      const getBounds = () => {
+        const first = buttons[0];
+        const last = buttons[buttons.length - 1];
+        return {
+          minX: first.offsetLeft - 3,
+          maxX: (last.offsetLeft + last.offsetWidth) - 3
+        };
+      };
+
+      const findNearestButton = (centerX) => {
+        let best = buttons[0];
+        let bestDist = Infinity;
+        buttons.forEach(btn => {
+          const btnCenter = (btn.offsetLeft - 3) + btn.offsetWidth / 2;
+          const dist = Math.abs(centerX - btnCenter);
+          if (dist < bestDist) { bestDist = dist; best = btn; }
+        });
+        return best;
+      };
+
+      // Reliable standard click handler for mouse, touch, and keyboard users
+      buttons.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          if (suppressNextClick) {
+            suppressNextClick = false;
+            return;
+          }
+          setCategory(btn.dataset.cat);
+        });
+      });
+
+      nav.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        const activeBtn = nav.querySelector('.seg-btn.active') || buttons[0];
+        dragging = true;
+        hasMoved = false;
+        suppressNextClick = false;
+        capturedPointerId = null;
+        startX = e.clientX;
+        lastX = e.clientX;
+        lastTime = performance.now();
+        startPillX = activeBtn.offsetLeft - 3;
+        currentX = startPillX;
+        currentWidth = activeBtn.offsetWidth;
+        // Do NOT call setPointerCapture on pointerdown so child button click events are never swallowed
+      });
+
+      nav.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        if (!hasMoved && Math.abs(dx) >= 6) {
+          hasMoved = true;
+          pill.classList.add('dragging');
+          // Capture pointer only once an actual drag begins
+          try {
+            nav.setPointerCapture(e.pointerId);
+            capturedPointerId = e.pointerId;
+          } catch {}
+        }
+        if (!hasMoved) return;
+
+        const now = performance.now();
+        const dt = Math.max(8, now - lastTime);
+        const velocity = (e.clientX - lastX) / dt; // px/ms
+        lastX = e.clientX;
+        lastTime = now;
+
+        const { minX, maxX } = getBounds();
+        const maxLeft = maxX - currentWidth;
+        let targetX = startPillX + dx;
+
+        // Rubber-band resistance at left/right edges
+        if (targetX < minX) {
+          targetX = minX + (targetX - minX) * 0.22;
+        } else if (targetX > maxLeft) {
+          targetX = maxLeft + (targetX - maxLeft) * 0.22;
+        }
+
+        currentX = targetX;
+        const stretch = Math.min(0.14, Math.abs(velocity) * 0.12);
+        const scaleX = 1 + stretch;
+        const scaleY = 1 - stretch * 0.45;
+        pill.style.width = `${currentWidth}px`;
+        pill.style.transform = `translate3d(${targetX}px, 0, 0) scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`;
+      });
+
+      const endDrag = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        pill.classList.remove('dragging');
+        if (capturedPointerId !== null) {
+          try { nav.releasePointerCapture(capturedPointerId); } catch {}
+          capturedPointerId = null;
+        }
+
+        if (hasMoved) {
+          suppressNextClick = true;
+          setTimeout(() => { suppressNextClick = false; }, 100);
+          const targetBtn = findNearestButton(currentX + currentWidth / 2);
+          setCategory(targetBtn.dataset.cat);
+        } else {
+          // Treat as a tap/click: map button or pointer x-position directly to target tab
+          const clickedBtn = buttons.find(b => b === e.target || b.contains(e.target));
+          if (clickedBtn) {
+            setCategory(clickedBtn.dataset.cat);
+          } else {
+            const rect = nav.getBoundingClientRect();
+            const relX = e.clientX - rect.left - 3;
+            const targetBtn = findNearestButton(relX);
+            setCategory(targetBtn.dataset.cat);
+          }
+        }
+      };
+
+      nav.addEventListener('pointerup', endDrag);
+      nav.addEventListener('pointercancel', endDrag);
+    }
+
+    setupLiquidSegmentedControl(document.getElementById('category-nav'));
+    setupLiquidSegmentedControl(document.getElementById('category-nav-mobile'));
+    window.addEventListener('resize', () => syncAllSegPills(false));
+    requestAnimationFrame(() => syncAllSegPills(false));
+
+    // -------------------------------------------------------------------------
+    // iOS Pull-Down / Swipe-Down Liquid Glass Sheet Gesture
+    // -------------------------------------------------------------------------
+    const pullSheet = document.getElementById('pull-glass-sheet');
+    const pullBackdrop = document.getElementById('pull-glass-backdrop');
+    let pullOpen = false;
+    let pullDragging = false;
+    let pullStartY = 0;
+    let pullProgress = 0;
+
+    function setPullOpen(open) {
+      pullOpen = open;
+      pullSheet.classList.remove('dragging');
+      if (open) {
+        pullSheet.classList.add('open');
+        pullSheet.style.transform = '';
+        pullSheet.style.opacity = '';
+        pullBackdrop.classList.add('active');
+        pullBackdrop.style.opacity = '1';
+        pullBackdrop.style.backdropFilter = 'blur(14px) saturate(150%)';
+        pullBackdrop.style.webkitBackdropFilter = 'blur(14px) saturate(150%)';
+      } else {
+        pullSheet.classList.remove('open');
+        pullSheet.style.transform = '';
+        pullSheet.style.opacity = '';
+        pullBackdrop.classList.remove('active');
+        pullBackdrop.style.opacity = '0';
+        pullBackdrop.style.backdropFilter = 'blur(0px) saturate(100%)';
+        pullBackdrop.style.webkitBackdropFilter = 'blur(0px) saturate(100%)';
+      }
+    }
+
+    window.quickJumpTool = (id) => {
+      setPullOpen(false);
+      openTool(id);
+    };
+
+    document.getElementById('pull-close-btn').addEventListener('click', () => setPullOpen(false));
+    pullBackdrop.addEventListener('click', () => setPullOpen(false));
+
+    // Allow pulling down from near the top / header (when scrolled to top)
+    window.addEventListener('pointerdown', (e) => {
+      if (pullOpen) return;
+      if (e.button !== undefined && e.button !== 0) return;
+      if (window.scrollY > 12) return;
+      if (e.target.closest('#category-nav, #category-nav-mobile, #theme-toggle, button')) return;
+      if (e.clientY <= 110) {
+        pullDragging = true;
+        pullStartY = e.clientY;
+        pullProgress = 0;
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!pullDragging) return;
+      const dy = e.clientY - pullStartY;
+      if (dy <= 0) return;
+      pullProgress = Math.min(1, dy / 170);
+      const translateY = -115 + pullProgress * 115;
+      const scale = 0.96 + pullProgress * 0.04;
+      pullSheet.classList.add('dragging');
+      pullSheet.style.opacity = String(Math.min(1, pullProgress * 1.4));
+      pullSheet.style.transform = `translate(-50%, ${translateY}%) scale(${scale})`;
+      pullBackdrop.style.opacity = String(pullProgress);
+      const blurPx = (pullProgress * 14).toFixed(1);
+      pullBackdrop.style.backdropFilter = `blur(${blurPx}px) saturate(${100 + pullProgress * 50}%)`;
+      pullBackdrop.style.webkitBackdropFilter = `blur(${blurPx}px) saturate(${100 + pullProgress * 50}%)`;
+    });
+
+    const endPull = () => {
+      if (!pullDragging) return;
+      pullDragging = false;
+      setPullOpen(pullProgress > 0.38);
+    };
+    window.addEventListener('pointerup', endPull);
+    window.addEventListener('pointercancel', endPull);
+
+    // Swipe up directly on the open sheet to dismiss
+    let sheetSwipeStartY = null;
+    pullSheet.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      sheetSwipeStartY = e.clientY;
+    });
+    pullSheet.addEventListener('pointerup', (e) => {
+      if (sheetSwipeStartY !== null && sheetSwipeStartY - e.clientY > 40) {
+        setPullOpen(false);
+      }
+      sheetSwipeStartY = null;
+    });
+
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+
+    function openTool(id) {
+      const tool = TOOLS.find(t => t.id === id);
+      if (!tool) return;
+      document.getElementById('home-view').classList.add('hidden');
+      document.getElementById('workspace-view').classList.remove('hidden');
+      document.getElementById('workspace-badge').textContent = tool.category === 'documents' ? 'Document' : 'Image';
+      document.getElementById('workspace-title').textContent = tool.title;
+      document.getElementById('workspace-desc').textContent = tool.desc;
+      const iconEl = document.getElementById('workspace-icon');
+      iconEl.className = `w-12 h-12 rounded-[14px] flex items-center justify-center shrink-0 border border-white/60 dark:border-white/10 shadow-sm ${tool.tint}`;
+      iconEl.innerHTML = tool.icon;
+
+      const body = document.getElementById('workspace-body');
+      body.innerHTML = '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      const handlers = {
+        'merge-pdf': initMergePDF,
+        'split-pdf': initSplitPDF,
+        'compress-pdf': initCompressPDF,
+        'pdf-to-word': initPDFToWord,
+        'word-to-pdf': initWordToPDF,
+        'pdf-to-pptx': initPDFToPPTX,
+        'pptx-to-pdf': initPPTXToPDF,
+        'jpg-to-png': initJPGToPNG,
+        'png-to-jpg': initPNGToJPG,
+        'heic-convert': initHEICConvert,
+        'compress-image': initCompressImage,
+        'passport-photo': initPassportPhoto,
+        'bg-remover': initBGRemover,
+      };
+      if (handlers[id]) handlers[id](body);
+    }
+
+    function closeWorkspace() {
+      document.getElementById('workspace-view').classList.add('hidden');
+      document.getElementById('home-view').classList.remove('hidden');
+    }
+
+    // -------------------------------------------------------------------------
+    // 1. MERGE PDFs
+    // -------------------------------------------------------------------------
+    function initMergePDF(container) {
+      let items = [];
+      container.innerHTML = `
+        ${createDropzoneHTML('merge-zone', 'merge-input', 'application/pdf', true, 'Drop PDF files here or browse', 'Add two or more PDFs and reorder as needed')}
+        <div id="merge-list" class="mt-5 space-y-2"></div>
+        ${createProgressHTML('merge-prog')}
+        <div id="merge-actions" class="hidden mt-6 flex flex-wrap items-center justify-between gap-3">
+          <span id="merge-summary" class="text-[13px]" style="color: var(--text-secondary);"></span>
+          <button id="merge-btn" class="ios-btn-primary px-6 py-2.5 text-[14px]">Merge PDFs</button>
+        </div>
+      `;
+
+      const renderList = () => {
+        const list = document.getElementById('merge-list');
+        const actions = document.getElementById('merge-actions');
+        if (!items.length) { list.innerHTML = ''; actions.classList.add('hidden'); return; }
+        actions.classList.remove('hidden');
+        const totalPages = items.reduce((s, it) => s + it.pages, 0);
+        document.getElementById('merge-summary').textContent = `${items.length} file${items.length > 1 ? 's' : ''} · ${totalPages} page${totalPages > 1 ? 's' : ''}`;
+        list.innerHTML = items.map((it, idx) => `
+          <div class="liquid-glass rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="font-medium text-[14px] truncate">${it.file.name}</div>
+              <div class="text-[12px]" style="color: var(--text-tertiary);">${it.pages} page(s) · ${formatBytes(it.file.size)}</div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button onclick="window._mergeMove(${idx}, -1)" class="w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-sm ${idx === 0 ? 'opacity-25 pointer-events-none' : ''}" title="Move Up">↑</button>
+              <button onclick="window._mergeMove(${idx}, 1)" class="w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-sm ${idx === items.length - 1 ? 'opacity-25 pointer-events-none' : ''}" title="Move Down">↓</button>
+              <button onclick="window._mergeRemove(${idx})" class="w-8 h-8 rounded-full hover:bg-rose-500/15 text-rose-500 text-xs" title="Remove">✕</button>
+            </div>
+          </div>
+        `).join('');
+      };
+
+      window._mergeMove = (idx, dir) => {
+        const t = items[idx]; items[idx] = items[idx + dir]; items[idx + dir] = t; renderList();
+      };
+      window._mergeRemove = (idx) => { items.splice(idx, 1); renderList(); };
+
+      bindDropzone('merge-zone', 'merge-input', async (files) => {
+        for (const file of files) {
+          if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+            showToast(`Skipped ${file.name} (not a PDF)`, 'error'); continue;
+          }
+          try {
+            const bytes = await file.arrayBuffer();
+            const doc = await PDFLib.PDFDocument.load(bytes);
+            items.push({ file, bytes, pages: doc.getPageCount() });
+          } catch { showToast(`Could not read ${file.name}`, 'error'); }
+        }
+        renderList();
+      });
+
+      document.getElementById('merge-btn').addEventListener('click', async () => {
+        if (items.length < 2) { showToast('Add at least 2 PDF files.', 'error'); return; }
+        try {
+          setProgress('merge-prog', 10, 'Preparing...');
+          const merged = await PDFLib.PDFDocument.create();
+          for (let i = 0; i < items.length; i++) {
+            const src = await PDFLib.PDFDocument.load(items[i].bytes);
+            const copied = await merged.copyPages(src, src.getPageIndices());
+            copied.forEach(p => merged.addPage(p));
+            setProgress('merge-prog', 10 + ((i + 1) / items.length) * 80, `Merging ${items[i].file.name}...`);
+          }
+          const out = await merged.save();
+          setProgress('merge-prog', 100, 'Complete');
+          downloadBlob(new Blob([out], { type: 'application/pdf' }), 'merged.pdf');
+        } catch (e) { showToast('Merge failed: ' + e.message, 'error'); }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. SPLIT / SEPARATE PDF
+    // -------------------------------------------------------------------------
+    function initSplitPDF(container) {
+      let currentFile = null, pdfBytes = null, totalPages = 0;
+      container.innerHTML = `
+        ${createDropzoneHTML('split-zone', 'split-input', 'application/pdf', false, 'Drop a PDF file to split', 'Extract all pages as ZIP or pull a custom page range')}
+        <div id="split-panel" class="hidden mt-6 space-y-4">
+          <div class="liquid-glass rounded-2xl px-4 py-3 flex items-center justify-between">
+            <div>
+              <div id="split-fname" class="font-medium text-[14px]"></div>
+              <div id="split-meta" class="text-[12px]" style="color: var(--text-tertiary);"></div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="liquid-glass rounded-2xl p-4 cursor-pointer flex items-start gap-3">
+              <input type="radio" name="split-mode" value="zip" checked class="mt-0.5 accent-[#007aff]" />
+              <div>
+                <div class="font-medium text-[14px]">All Pages (ZIP)</div>
+                <div class="text-[12px] mt-0.5" style="color: var(--text-secondary);">Each page saved as a separate PDF.</div>
+              </div>
+            </label>
+            <label class="liquid-glass rounded-2xl p-4 cursor-pointer flex items-start gap-3">
+              <input type="radio" name="split-mode" value="range" class="mt-0.5 accent-[#007aff]" />
+              <div>
+                <div class="font-medium text-[14px]">Custom Range</div>
+                <div class="text-[12px] mt-0.5" style="color: var(--text-secondary);">e.g. 1-3, 5, 7-9 into one PDF.</div>
+              </div>
+            </label>
+          </div>
+          <div id="split-range-box" class="hidden">
+            <label class="block text-[12px] font-medium mb-1.5" style="color: var(--text-secondary);">Page Range (1 to <span id="split-max"></span>)</label>
+            <input id="split-range-input" type="text" placeholder="e.g. 1-3, 5, 7-9" class="ios-input w-full px-4 py-2.5 rounded-2xl text-[14px]" />
+          </div>
+          ${createProgressHTML('split-prog')}
+          <div class="flex justify-end">
+            <button id="split-btn" class="ios-btn-primary px-6 py-2.5 text-[14px]">Split PDF</button>
+          </div>
+        </div>
+      `;
+
+      container.querySelectorAll('input[name="split-mode"]').forEach(r => {
+        r.addEventListener('change', () => {
+          document.getElementById('split-range-box').classList.toggle('hidden', r.value !== 'range' || !r.checked);
+        });
+      });
+
+      bindDropzone('split-zone', 'split-input', async ([file]) => {
+        try {
+          pdfBytes = await file.arrayBuffer();
+          const doc = await PDFLib.PDFDocument.load(pdfBytes);
+          currentFile = file; totalPages = doc.getPageCount();
+          document.getElementById('split-fname').textContent = file.name;
+          document.getElementById('split-meta').textContent = `${totalPages} pages · ${formatBytes(file.size)}`;
+          document.getElementById('split-max').textContent = totalPages;
+          document.getElementById('split-panel').classList.remove('hidden');
+        } catch { showToast('Invalid PDF file.', 'error'); }
+      });
+
+      function parseRange(str, max) {
+        const set = new Set();
+        str.split(',').forEach(part => {
+          part = part.trim();
+          if (!part) return;
+          if (part.includes('-')) {
+            const [a, b] = part.split('-').map(n => parseInt(n.trim(), 10));
+            if (!isNaN(a) && !isNaN(b)) {
+              for (let i = Math.max(1, Math.min(a, b)); i <= Math.min(max, Math.max(a, b)); i++) set.add(i - 1);
+            }
+          } else {
+            const n = parseInt(part, 10);
+            if (!isNaN(n) && n >= 1 && n <= max) set.add(n - 1);
+          }
+        });
+        return Array.from(set).sort((a, b) => a - b);
+      }
+
+      document.getElementById('split-btn').addEventListener('click', async () => {
+        if (!pdfBytes) return;
+        const mode = container.querySelector('input[name="split-mode"]:checked').value;
+        try {
+          const src = await PDFLib.PDFDocument.load(pdfBytes);
+          if (mode === 'zip') {
+            const zip = new JSZip();
+            for (let i = 0; i < totalPages; i++) {
+              const single = await PDFLib.PDFDocument.create();
+              const [p] = await single.copyPages(src, [i]);
+              single.addPage(p);
+              zip.file(`page-${i + 1}.pdf`, await single.save());
+              setProgress('split-prog', ((i + 1) / totalPages) * 90, `Extracting page ${i + 1}/${totalPages}...`);
+            }
+            const blob = await zip.generateAsync({ type: 'blob' });
+            setProgress('split-prog', 100, 'Complete');
+            downloadBlob(blob, `${currentFile.name.replace(/\.pdf$/i, '')}-pages.zip`);
+          } else {
+            const indices = parseRange(document.getElementById('split-range-input').value, totalPages);
+            if (!indices.length) { showToast('Enter a valid page range.', 'error'); return; }
+            setProgress('split-prog', 45, `Extracting ${indices.length} pages...`);
+            const outDoc = await PDFLib.PDFDocument.create();
+            const pages = await outDoc.copyPages(src, indices);
+            pages.forEach(p => outDoc.addPage(p));
+            const outBytes = await outDoc.save();
+            setProgress('split-prog', 100, 'Complete');
+            downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `${currentFile.name.replace(/\.pdf$/i, '')}-extracted.pdf`);
+          }
+        } catch (e) { showToast('Split failed: ' + e.message, 'error'); }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. COMPRESS PDF (Custom KB / MB Target)
+    // -------------------------------------------------------------------------
+    function initCompressPDF(container) {
+      let currentFile = null, pdfBytes = null, selectedUnit = 'KB';
+      container.innerHTML = `
+        ${createDropzoneHTML('cpdf-zone', 'cpdf-input', 'application/pdf', false, 'Drop a PDF to compress', 'Choose your exact target size in KB or MB')}
+        <div id="cpdf-panel" class="hidden mt-6 space-y-5">
+          <div class="liquid-glass rounded-2xl px-4 py-3 flex items-center justify-between">
+            <div>
+              <div id="cpdf-fname" class="font-medium text-[14px]"></div>
+              <div id="cpdf-orig" class="text-[12px]" style="color: var(--text-tertiary);"></div>
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div class="flex-1">
+              <label class="block text-[12px] font-medium mb-1.5" style="color: var(--text-secondary);">Target File Size</label>
+              <div class="flex items-center gap-2.5">
+                <input id="cpdf-target" type="number" min="10" step="any" value="500" class="ios-input flex-1 px-4 py-2.5 rounded-2xl text-[14px]" />
+                <div class="seg-track flex items-center" id="cpdf-unit-toggle">
+                  <button type="button" data-unit="KB" class="seg-btn active px-3.5 py-1.5 rounded-full text-[13px] font-medium">KB</button>
+                  <button type="button" data-unit="MB" class="seg-btn px-3.5 py-1.5 rounded-full text-[13px] font-medium">MB</button>
+                </div>
+              </div>
+            </div>
+            <button id="cpdf-btn" class="ios-btn-primary px-6 py-2.5 text-[14px]">Compress</button>
+          </div>
+          ${createProgressHTML('cpdf-prog')}
+          <div id="cpdf-result" class="hidden liquid-glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4"></div>
+        </div>
+      `;
+
+      container.querySelectorAll('#cpdf-unit-toggle .seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          container.querySelectorAll('#cpdf-unit-toggle .seg-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          selectedUnit = btn.dataset.unit;
+        });
+      });
+
+      bindDropzone('cpdf-zone', 'cpdf-input', async ([file]) => {
+        currentFile = file;
+        pdfBytes = await file.arrayBuffer();
+        document.getElementById('cpdf-fname').textContent = file.name;
+        document.getElementById('cpdf-orig').textContent = `Original: ${formatBytes(file.size)}`;
+        document.getElementById('cpdf-panel').classList.remove('hidden');
+        document.getElementById('cpdf-result').classList.add('hidden');
+      });
+
+      document.getElementById('cpdf-btn').addEventListener('click', async () => {
+        if (!pdfBytes) return;
+        const val = parseFloat(document.getElementById('cpdf-target').value);
+        if (!val || val <= 0) { showToast('Enter a valid target size.', 'error'); return; }
+        const targetBytes = selectedUnit === 'MB' ? val * 1024 * 1024 : val * 1024;
+
+        try {
+          setProgress('cpdf-prog', 5, 'Reading pages...');
+          const pdfDoc = await pdfjsLib.getDocument({ data: pdfBytes.slice(0) }).promise;
+          const numPages = pdfDoc.numPages;
+
+          const buildAt = async (scale, quality) => {
+            const { jsPDF } = window.jspdf;
+            let doc = null;
+            for (let i = 1; i <= numPages; i++) {
+              const page = await pdfDoc.getPage(i);
+              const vp = page.getViewport({ scale });
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.max(1, Math.floor(vp.width));
+              canvas.height = Math.max(1, Math.floor(vp.height));
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              await page.render({ canvasContext: ctx, viewport: vp }).promise;
+              const imgData = canvas.toDataURL('image/jpeg', quality);
+              const ori = vp.width > vp.height ? 'l' : 'p';
+              if (!doc) doc = new jsPDF({ orientation: ori, unit: 'pt', format: [vp.width, vp.height] });
+              else doc.addPage([vp.width, vp.height], ori);
+              doc.addImage(imgData, 'JPEG', 0, 0, vp.width, vp.height);
+            }
+            return doc.output('blob');
+          };
+
+          const scales = [1.4, 1.0, 0.75, 0.55];
+          let bestBlob = null, step = 0;
+
+          for (const scale of scales) {
+            let low = 0.08, high = 0.92;
+            for (let iter = 0; iter < 4; iter++) {
+              step++;
+              const mid = (low + high) / 2;
+              setProgress('cpdf-prog', Math.min(95, (step / 12) * 90), `Optimizing (${scale}×, ${Math.round(mid * 100)}%)...`);
+              const blob = await buildAt(scale, mid);
+              bestBlob = blob;
+              if (blob.size <= targetBytes) {
+                low = mid;
+                if (blob.size >= targetBytes * 0.85) break;
+              } else {
+                high = mid;
+              }
+            }
+            if (bestBlob && bestBlob.size <= targetBytes) break;
+          }
+
+          setProgress('cpdf-prog', 100, 'Complete');
+          const savedPct = Math.max(0, ((1 - bestBlob.size / currentFile.size) * 100)).toFixed(1);
+          const res = document.getElementById('cpdf-result');
+          res.classList.remove('hidden');
+          res.innerHTML = `
+            <div>
+              <div class="text-[14px] font-medium">Reduced by ${savedPct}%</div>
+              <div class="text-[12px] mt-0.5" style="color: var(--text-secondary);">${formatBytes(currentFile.size)} → <strong>${formatBytes(bestBlob.size)}</strong></div>
+            </div>
+            <button id="cpdf-dl" class="ios-btn-primary px-5 py-2 text-[13px]">Download</button>
+          `;
+          document.getElementById('cpdf-dl').onclick = () => downloadBlob(bestBlob, `compressed-${currentFile.name}`);
+        } catch (e) { showToast('Compression failed: ' + e.message, 'error'); }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. PDF to WORD (.docx)
+    // -------------------------------------------------------------------------
+    function initPDFToWord(container) {
+      let currentFile = null, pdfBytes = null;
+      container.innerHTML = `
+        ${createDropzoneHTML('p2w-zone', 'p2w-input', 'application/pdf', false, 'Drop a PDF to convert to Word', 'Choose editable text or preserve layout as images')}
+        <div id="p2w-panel" class="hidden mt-6 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="liquid-glass rounded-2xl p-4 cursor-pointer flex items-start gap-3">
+              <input type="radio" name="p2w-mode" value="text" checked class="mt-0.5 accent-[#007aff]" />
+              <div>
+                <div class="font-medium text-[14px]">Editable Text</div>
+                <div class="text-[12px] mt-0.5" style="color: var(--text-secondary);">Extracts paragraphs cleanly into .docx.</div>
+              </div>
+            </label>
+            <label class="liquid-glass rounded-2xl p-4 cursor-pointer flex items-start gap-3">
+              <input type="radio" name="p2w-mode" value="image" class="mt-0.5 accent-[#007aff]" />
+              <div>
+                <div class="font-medium text-[14px]">Preserve Layout</div>
+                <div class="text-[12px] mt-0.5" style="color: var(--text-secondary);">Embeds each page as a crisp image.</div>
+              </div>
+            </label>
+          </div>
+          ${createProgressHTML('p2w-prog')}
+          <div class="flex justify-end">
+            <button id="p2w-btn" class="ios-btn-primary px-6 py-2.5 text-[14px]">Convert to Word</button>
+          </div>
+        </div>
+      `;
+
+      bindDropzone('p2w-zone', 'p2w-input', async ([file]) => {
+        currentFile = file;
+        pdfBytes = await file.arrayBuffer();
+        document.getElementById('p2w-panel').classList.remove('hidden');
+        showToast(`Loaded ${file.name}`, 'info');
+      });
+
+      document.getElementById('p2w-btn').addEventListener('click', async () => {
+        if (!pdfBytes) return;
+        const mode = container.querySelector('input[name="p2w-mode"]:checked').value;
+        try {
+          const pdfDoc = await pdfjsLib.getDocument({ data: pdfBytes.slice(0) }).promise;
+          const children = [];
+
+          for (let i = 1; i <= pdfDoc.numPages; i++) {
+            setProgress('p2w-prog', (i / pdfDoc.numPages) * 85, `Page ${i} of ${pdfDoc.numPages}...`);
+            const page = await pdfDoc.getPage(i);
+            if (mode === 'text') {
+              const content = await page.getTextContent();
+              const text = content.items.map(it => it.str).join(' ').trim();
+              children.push(new docx.Paragraph({
+                children: [new docx.TextRun({ text: text || `[Page ${i} - No selectable text]`, size: 22 })],
+                spacing: { after: 200 }
+              }));
+              if (i < pdfDoc.numPages) children.push(new docx.Paragraph({ children: [new docx.PageBreak()] }));
+            } else {
+              const vp = page.getViewport({ scale: 1.5 });
+              const canvas = document.createElement('canvas');
+              canvas.width = vp.width; canvas.height = vp.height;
+              await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+              const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.85));
+              const ab = await blob.arrayBuffer();
+              children.push(new docx.Paragraph({
+                children: [new docx.ImageRun({
+                  data: ab,
+                  transformation: { width: 580, height: Math.round((vp.height / vp.width) * 580) }
+                })]
+              }));
+              if (i < pdfDoc.numPages) children.push(new docx.Paragraph({ children: [new docx.PageBreak()] }));
+            }
+          }
+
+          const wordDoc = new docx.Document({ sections: [{ properties: {}, children }] });
+          const outBlob = await docx.Packer.toBlob(wordDoc);
+          setProgress('p2w-prog', 100, 'Complete');
+          downloadBlob(outBlob, `${currentFile.name.replace(/\.pdf$/i, '')}.docx`);
+        } catch (e) { showToast('Conversion failed: ' + e.message, 'error'); }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. WORD (.docx) to PDF
+    // -------------------------------------------------------------------------
+    function initWordToPDF(container) {
+      let currentFile = null, extractedText = '';
+      container.innerHTML = `
+        ${createDropzoneHTML('w2p-zone', 'w2p-input', '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document', false, 'Drop a Word (.docx) file', 'Converted locally to a multi-page PDF')}
+        <div id="w2p-panel" class="hidden mt-6 space-y-4">
+          <div id="w2p-preview" class="rounded-2xl p-5 max-h-60 overflow-y-auto text-[13px] bg-white/95 text-slate-900 border border-black/5"></div>
+          ${createProgressHTML('w2p-prog')}
+          <div class="flex justify-end">
+            <button id="w2p-btn" class="ios-btn-primary px-6 py-2.5 text-[14px]">Export PDF</button>
+          </div>
+        </div>
+      `;
+
+      bindDropzone('w2p-zone', 'w2p-input', async ([file]) => {
+        try {
+          currentFile = file;
+          const ab = await file.arrayBuffer();
+          const result = await mammoth.convertToHtml({ arrayBuffer: ab });
+          document.getElementById('w2p-preview').innerHTML = result.value || '<p>(Empty document)</p>';
+          const raw = await mammoth.extractRawText({ arrayBuffer: ab });
+          extractedText = raw.value || '';
+          document.getElementById('w2p-panel').classList.remove('hidden');
+          showToast(`Loaded ${file.name}`, 'info');
+        } catch { showToast('Could not read .docx file.', 'error'); }
+      });
+
+      document.getElementById('w2p-btn').addEventListener('click', () => {
+        if (!currentFile) return;
+        try {
+          setProgress('w2p-prog', 45, 'Generating PDF...');
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+          const margin = 48;
+          const maxWidth = doc.internal.pageSize.getWidth() - margin * 2;
+          const pageHeight = doc.internal.pageSize.getHeight();
+          doc.setFontSize(11);
+          const lines = doc.splitTextToSize(extractedText || ' ', maxWidth);
+          let y = margin;
+          lines.forEach(line => {
+            if (y > pageHeight - margin) { doc.addPage(); y = margin; }
+            doc.text(line, margin, y);
+            y += 16;
+          });
+          setProgress('w2p-prog', 100, 'Complete');
+          downloadBlob(doc.output('blob'), `${currentFile.name.replace(/\.docx$/i, '')}.pdf`);
+        } catch (e) { showToast('Export failed: ' + e.message, 'error'); }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. PDF to POWERPOINT (.pptx)
+    // -------------------------------------------------------------------------
+    function initPDFToPPTX(container) {
+      let currentFile = null, pdfBytes = null;
+      container.innerHTML = `
+        ${createDropzoneHTML('p2ppt-zone', 'p2ppt-input', 'application/pdf', false, 'Drop a PDF to convert to PowerPoint', 'Each page becomes a 16:9 slide in a .pptx deck')}
+        <div id="p2ppt-panel" class="hidden mt-6 space-y-4">
+          <div id="p2ppt-meta" class="liquid-glass rounded-2xl px-4 py-3 text-[14px] font-medium"></div>
+          ${createProgressHTML('p2ppt-prog')}
+          <div class="flex justify-end">
+            <button id="p2ppt-btn" class="ios-btn-primary px-6 py-2.5 text-[14px]">Convert to PowerPoint</button>
+          </div>
+        </div>
+      `;
+
+      bindDropzone('p2ppt-zone', 'p2ppt-input', async ([file]) => {
+        currentFile = file;
+        pdfBytes = await file.arrayBuffer();
+        document.getElementById('p2ppt-meta').textContent = `${file.name} · ${formatBytes(file.size)}`;
+        document.getElementById('p2ppt-panel').classList.remove('hidden');
+      });
+
+      document.getElementById('p2ppt-btn').addEventListener('click', async () => {
+        if (!pdfBytes) return;
+        try {
+          const pdfDoc = await pdfjsLib.getDocument({ data: pdfBytes.slice(0) }).promise;
+          const pptx = new PptxGenJS();
+          pptx.layout = 'LAYOUT_16x9';
+
+          for (let i = 1; i <= pdfDoc.numPages; i++) {
+            setProgress('p2ppt-prog', (i / pdfDoc.numPages) * 90, `Slide ${i} of ${pdfDoc.numPages}...`);
+            const page = await pdfDoc.getPage(i);
+            const vp = page.getViewport({ scale: 1.5 });
+            const canvas = document.createElement('canvas');
+            canvas.width = vp.width; canvas.height = vp.height;
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+            const slide = pptx.addSlide();
+            slide.addImage({ data: canvas.toDataURL('image/jpeg', 0.88), x: 0, y: 0, w: '100%', h: '100%' });
+          }
+
+          setProgress('p2ppt-prog', 100, 'Complete');
+          await pptx.writeFile({ fileName: `${currentFile.name.replace(/\.pdf$/i, '')}.pptx` });
+          showToast('Presentation saved.', 'success');
+        } catch (e) { showToast('Conversion failed: ' + e.message, 'error'); }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. POWERPOINT (.pptx) to PDF
+    // -------------------------------------------------------------------------
+    function initPPTXToPDF(container) {
+      let currentFile = null;
+      container.innerHTML = `
+        ${createDropzoneHTML('ppt2p-zone', 'ppt2p-input', '.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation', false, 'Drop a PowerPoint (.pptx) file', 'Extracts slide text into a clean 16:9 PDF')}
+        <div id="ppt2p-panel" class="hidden mt-6 space-y-4">
+          <div id="ppt2p-meta" class="liquid-glass rounded-2xl px-4 py-3 text-[14px] font-medium"></div>
+          ${createProgressHTML('ppt2p-prog')}
+          <div class="flex justify-end">
+            <button id="ppt2p-btn" class="ios-btn-primary px-6 py-2.5 text-[14px]">Convert to PDF</button>
+          </div>
+        </div>
+      `;
+
+      bindDropzone('ppt2p-zone', 'ppt2p-input', ([file]) => {
+        currentFile = file;
+        document.getElementById('ppt2p-meta').textContent = `${file.name} · ${formatBytes(file.size)}`;
+        document.getElementById('ppt2p-panel').classList.remove('hidden');
+      });
+
+      document.getElementById('ppt2p-btn').addEventListener('click', async () => {
+        if (!currentFile) return;
+        try {
+          setProgress('ppt2p-prog', 15, 'Reading presentation...');
+          const zip = await JSZip.loadAsync(await currentFile.arrayBuffer());
+          const slideFiles = Object.keys(zip.files)
+            .filter(name => /^ppt\/slides\/slide\d+\.xml$/i.test(name))
+            .sort((a, b) => parseInt(a.match(/\d+/)[0]) - parseInt(b.match(/\d+/)[0]));
+
+          if (!slideFiles.length) { showToast('No slides found.', 'error'); return; }
+
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({ orientation: 'l', unit: 'pt', format: [960, 540] });
+
+          for (let i = 0; i < slideFiles.length; i++) {
+            setProgress('ppt2p-prog', 15 + ((i + 1) / slideFiles.length) * 80, `Slide ${i + 1} of ${slideFiles.length}...`);
+            const xmlText = await zip.files[slideFiles[i]].async('string');
+            const xml = new DOMParser().parseFromString(xmlText, 'application/xml');
+            const texts = Array.from(xml.getElementsByTagName('a:t')).map(n => n.textContent).filter(Boolean);
+
+            const canvas = document.createElement('canvas');
+            canvas.width = 1280; canvas.height = 720;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(0, 0, 1280, 720);
+            ctx.fillStyle = '#64748b';
+            ctx.font = '500 18px -apple-system, Arial, sans-serif';
+            ctx.fillText(`Slide ${i + 1} of ${slideFiles.length}`, 68, 64);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '600 42px -apple-system, Arial, sans-serif';
+            ctx.fillText((texts[0] || `Slide ${i + 1}`).slice(0, 62), 68, 145);
+
+            ctx.fillStyle = '#334155';
+            ctx.font = '400 26px -apple-system, Arial, sans-serif';
+            let y = 220;
+            texts.slice(1).forEach(line => {
+              if (y > 650) return;
+              ctx.fillText('•  ' + line.slice(0, 80), 74, y);
+              y += 44;
+            });
+
+            if (i > 0) doc.addPage([960, 540], 'l');
+            doc.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 960, 540);
+          }
+
+          setProgress('ppt2p-prog', 100, 'Complete');
+          downloadBlob(doc.output('blob'), `${currentFile.name.replace(/\.pptx$/i, '')}.pdf`);
+        } catch (e) { showToast('Conversion failed: ' + e.message, 'error'); }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. JPEG to PNG
+    // -------------------------------------------------------------------------
+    function initJPGToPNG(container) {
+      let filesList = [];
+      container.innerHTML = `
+        ${createDropzoneHTML('j2p-zone', 'j2p-input', 'image/jpeg,image/jpg', true, 'Drop JPEG images here', 'Lossless conversion to PNG')}
+        <div id="j2p-list" class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        <div id="j2p-actions" class="hidden mt-6 flex justify-end">
+          <button id="j2p-btn" class="ios-btn-primary px-6 py-2.5 text-[14px]">Convert to PNG</button>
+        </div>
+      `;
+
+      bindDropzone('j2p-zone', 'j2p-input', (files) => {
+        filesList = files;
+        document.getElementById('j2p-list').innerHTML = files.map(f => `
+          <div class="liquid-glass rounded-2xl p-2 text-center">
+            <img src="${URL.createObjectURL(f)}" class="w-full h-24 object-cover rounded-xl mb-1.5" />
+            <div class="text-[11px] truncate font-medium">${f.name}</div>
+          </div>
+        `).join('');
+        document.getElementById('j2p-actions').classList.remove('hidden');
+      });
+
+      document.getElementById('j2p-btn').addEventListener('click', async () => {
+        if (!filesList.length) return;
+        const zip = filesList.length > 1 ? new JSZip() : null;
+        for (const f of filesList) {
+          const img = await createImageBitmap(f);
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width; canvas.height = img.height;
+          canvas.getContext('2d').drawImage(img, 0, 0);
+          const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+          const outName = f.name.replace(/\.jpe?g$/i, '') + '.png';
+          if (zip) zip.file(outName, blob);
+          else downloadBlob(blob, outName);
+        }
+        if (zip) downloadBlob(await zip.generateAsync({ type: 'blob' }), 'converted-pngs.zip');
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. PNG to JPEG
+    // -------------------------------------------------------------------------
+    function initPNGToJPG(container) {
+      let filesList = [];
+      container.innerHTML = `
+        ${createDropzoneHTML('p2j-zone', 'p2j-input', 'image/png', true, 'Drop PNG images here', 'Set background fill and JPEG quality')}
+        <div id="p2j-panel" class="hidden mt-5 space-y-4">
+          <div class="liquid-glass rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+            <div class="flex items-center gap-3">
+              <label class="text-[13px] font-medium" style="color: var(--text-secondary);">Background</label>
+              <input id="p2j-bg" type="color" value="#ffffff" class="w-9 h-9 rounded-xl cursor-pointer border-0 bg-transparent" />
+            </div>
+            <div>
+              <label class="flex justify-between text-[13px] font-medium mb-1" style="color: var(--text-secondary);">
+                <span>Quality</span><span id="p2j-qval">90%</span>
+              </label>
+              <input id="p2j-q" type="range" min="10" max="100" value="90" class="w-full accent-[#007aff]" />
+            </div>
+          </div>
+          <div id="p2j-list" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+          <div class="flex justify-end">
+            <button id="p2j-btn" class="ios-btn-primary px-6 py-2.5 text-[14px]">Convert to JPEG</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('p2j-q').addEventListener('input', e => {
+        document.getElementById('p2j-qval').textContent = e.target.value + '%';
+      });
+
+      bindDropzone('p2j-zone', 'p2j-input', (files) => {
+        filesList = files;
+        document.getElementById('p2j-list').innerHTML = files.map(f => `
+          <div class="liquid-glass rounded-2xl p-2 text-center">
+            <img src="${URL.createObjectURL(f)}" class="w-full h-24 object-cover rounded-xl mb-1.5" />
+            <div class="text-[11px] truncate font-medium">${f.name}</div>
+          </div>
+        `).join('');
+        document.getElementById('p2j-panel').classList.remove('hidden');
+      });
+
+      document.getElementById('p2j-btn').addEventListener('click', async () => {
+        const bg = document.getElementById('p2j-bg').value;
+        const q = parseInt(document.getElementById('p2j-q').value, 10) / 100;
+        const zip = filesList.length > 1 ? new JSZip() : null;
+        for (const f of filesList) {
+          const img = await createImageBitmap(f);
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width; canvas.height = img.height;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0);
+          const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', q));
+          const outName = f.name.replace(/\.png$/i, '') + '.jpg';
+          if (zip) zip.file(outName, blob);
+          else downloadBlob(blob, outName);
+        }
+        if (zip) downloadBlob(await zip.generateAsync({ type: 'blob' }), 'converted-jpegs.zip');
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. HEIC / HEIF (iPhone) Converter
+    // -------------------------------------------------------------------------
+    function initHEICConvert(container) {
+      let currentFile = null, targetFmt = 'image/jpeg';
+      container.innerHTML = `
+        ${createDropzoneHTML('heic-zone', 'heic-input', '.heic,.heif,image/heic,image/heif', false, 'Drop iPhone HEIC / HEIF photo here', 'Decoded on-device to JPEG or PNG')}
+        <div id="heic-panel" class="hidden mt-5 space-y-4">
+          <div class="liquid-glass rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+            <div>
+              <label class="block text-[12px] font-medium mb-1.5" style="color: var(--text-secondary);">Format</label>
+              <div class="seg-track inline-flex items-center" id="heic-fmt-toggle">
+                <button type="button" data-fmt="image/jpeg" class="seg-btn active px-4 py-1.5 rounded-full text-[13px] font-medium">JPEG</button>
+                <button type="button" data-fmt="image/png" class="seg-btn px-4 py-1.5 rounded-full text-[13px] font-medium">PNG</button>
+              </div>
+            </div>
+            <div>
+              <label class="flex justify-between text-[12px] font-medium mb-1.5" style="color: var(--text-secondary);">
+                <span>Quality</span><span id="heic-qval">90%</span>
+              </label>
+              <input id="heic-q" type="range" min="10" max="100" value="90" class="w-full accent-[#007aff]" />
+            </div>
+          </div>
+          ${createProgressHTML('heic-prog')}
+          <div class="flex justify-end">
+            <button id="heic-btn" class="ios-btn-primary px-6 py-2.5 text-[14px]">Convert</button>
+          </div>
+          <div id="heic-result" class="hidden liquid-glass rounded-2xl p-4 flex flex-col sm:flex-row items-center gap-4"></div>
+        </div>
+      `;
+
+      container.querySelectorAll('#heic-fmt-toggle .seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          container.querySelectorAll('#heic-fmt-toggle .seg-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          targetFmt = btn.dataset.fmt;
+        });
+      });
+
+      document.getElementById('heic-q').addEventListener('input', e => {
+        document.getElementById('heic-qval').textContent = e.target.value + '%';
+      });
+
+      bindDropzone('heic-zone', 'heic-input', ([file]) => {
+        currentFile = file;
+        document.getElementById('heic-panel').classList.remove('hidden');
+        document.getElementById('heic-result').classList.add('hidden');
+        showToast(`Selected ${file.name}`, 'info');
+      });
+
+      document.getElementById('heic-btn').addEventListener('click', async () => {
+        if (!currentFile) return;
+        const quality = parseInt(document.getElementById('heic-q').value, 10) / 100;
+        try {
+          setProgress('heic-prog', 35, 'Decoding HEIC...');
+          const outBlob = await heic2any({ blob: currentFile, toType: targetFmt, quality });
+          const blob = Array.isArray(outBlob) ? outBlob[0] : outBlob;
+          const ext = targetFmt === 'image/png' ? 'png' : 'jpg';
+          const outName = currentFile.name.replace(/\.(heic|heif)$/i, '') + '.' + ext;
+          setProgress('heic-prog', 100, 'Complete');
+          const res = document.getElementById('heic-result');
+          res.classList.remove('hidden');
+          res.innerHTML = `
+            <img src="${URL.createObjectURL(blob)}" class="w-24 h-24 object-cover rounded-xl border border-white/40" />
+            <div class="flex-1 text-center sm:text-left">
+              <div class="font-medium text-[14px]">${outName}</div>
+              <div class="text-[12px] mt-0.5" style="color: var(--text-secondary);">${formatBytes(currentFile.size)} → <strong>${formatBytes(blob.size)}</strong></div>
+            </div>
+            <button id="heic-dl" class="ios-btn-primary px-5 py-2 text-[13px]">Download</button>
+          `;
+          document.getElementById('heic-dl').onclick = () => downloadBlob(blob, outName);
+        } catch (e) { showToast('HEIC conversion failed.', 'error'); }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 11. COMPRESS IMAGE (Custom KB / MB Target)
+    // -------------------------------------------------------------------------
+    function initCompressImage(container) {
+      let currentFile = null, selectedUnit = 'KB';
+      container.innerHTML = `
+        ${createDropzoneHTML('cimg-zone', 'cimg-input', 'image/*', false, 'Drop any JPEG, PNG, WebP, or HEIC image', 'Compress to an exact target size in KB or MB')}
+        <div id="cimg-panel" class="hidden mt-5 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div class="flex-1">
+              <label class="block text-[12px] font-medium mb-1.5" style="color: var(--text-secondary);">Target File Size</label>
+              <div class="flex items-center gap-2.5">
+                <input id="cimg-target" type="number" min="5" step="any" value="150" class="ios-input flex-1 px-4 py-2.5 rounded-2xl text-[14px]" />
+                <div class="seg-track flex items-center" id="cimg-unit-toggle">
+                  <button type="button" data-unit="KB" class="seg-btn active px-3.5 py-1.5 rounded-full text-[13px] font-medium">KB</button>
+                  <button type="button" data-unit="MB" class="seg-btn px-3.5 py-1.5 rounded-full text-[13px] font-medium">MB</button>
+                </div>
+              </div>
+            </div>
+            <button id="cimg-btn" class="ios-btn-primary px-6 py-2.5 text-[14px]">Compress</button>
+          </div>
+          ${createProgressHTML('cimg-prog')}
+          <div id="cimg-result" class="hidden liquid-glass rounded-2xl p-5 space-y-4"></div>
+        </div>
+      `;
+
+      container.querySelectorAll('#cimg-unit-toggle .seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          container.querySelectorAll('#cimg-unit-toggle .seg-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          selectedUnit = btn.dataset.unit;
+        });
+      });
+
+      bindDropzone('cimg-zone', 'cimg-input', ([file]) => {
+        currentFile = file;
+        document.getElementById('cimg-panel').classList.remove('hidden');
+        document.getElementById('cimg-result').classList.add('hidden');
+      });
+
+      document.getElementById('cimg-btn').addEventListener('click', async () => {
+        if (!currentFile) return;
+        const val = parseFloat(document.getElementById('cimg-target').value);
+        if (!val || val <= 0) { showToast('Enter a valid target size.', 'error'); return; }
+        const targetBytes = selectedUnit === 'MB' ? val * 1024 * 1024 : val * 1024;
+
+        try {
+          setProgress('cimg-prog', 10, 'Loading image...');
+          let sourceBlob = currentFile;
+          if (/heic|heif/i.test(currentFile.name)) {
+            const conv = await heic2any({ blob: currentFile, toType: 'image/jpeg', quality: 0.92 });
+            sourceBlob = Array.isArray(conv) ? conv[0] : conv;
+          }
+          const bmp = await createImageBitmap(sourceBlob);
+          const scales = [1, 0.85, 0.7, 0.55, 0.4];
+          let bestBlob = null;
+
+          const encode = (scale, q) => new Promise(res => {
+            const c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(bmp.width * scale));
+            c.height = Math.max(1, Math.round(bmp.height * scale));
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.drawImage(bmp, 0, 0, c.width, c.height);
+            c.toBlob(res, 'image/jpeg', q);
+          });
+
+          for (let s = 0; s < scales.length; s++) {
+            let low = 0.05, high = 0.95;
+            for (let i = 0; i < 6; i++) {
+              const mid = (low + high) / 2;
+              bestBlob = await encode(scales[s], mid);
+              if (bestBlob.size <= targetBytes) low = mid;
+              else high = mid;
+            }
+            setProgress('cimg-prog', 15 + ((s + 1) / scales.length) * 80, `Optimizing (${Math.round(scales[s] * 100)}%)...`);
+            if (bestBlob && bestBlob.size <= targetBytes) break;
+          }
+
+          setProgress('cimg-prog', 100, 'Complete');
+          const savedPct = Math.max(0, ((1 - bestBlob.size / currentFile.size) * 100)).toFixed(1);
+          const res = document.getElementById('cimg-result');
+          res.classList.remove('hidden');
+          res.innerHTML = `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="text-center">
+                <div class="text-[12px] font-medium mb-1.5" style="color: var(--text-tertiary);">Original · ${formatBytes(currentFile.size)}</div>
+                <img src="${URL.createObjectURL(sourceBlob)}" class="w-full h-44 object-contain rounded-xl bg-black/[0.04] dark:bg-black/20" />
+              </div>
+              <div class="text-center">
+                <div class="text-[12px] font-medium mb-1.5">Compressed · ${formatBytes(bestBlob.size)} (-${savedPct}%)</div>
+                <img src="${URL.createObjectURL(bestBlob)}" class="w-full h-44 object-contain rounded-xl bg-black/[0.04] dark:bg-black/20" />
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <button id="cimg-dl" class="ios-btn-primary px-5 py-2 text-[13px]">Download</button>
+            </div>
+          `;
+          document.getElementById('cimg-dl').onclick = () => downloadBlob(bestBlob, `compressed-${currentFile.name.replace(/\.[^.]+$/, '')}.jpg`);
+        } catch (e) { showToast('Compression failed: ' + e.message, 'error'); }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 12. PASSPORT & CUSTOM PHOTO MAKER (100% On-Device)
+    // -------------------------------------------------------------------------
+    function initPassportPhoto(container) {
+      const PRESETS = [
+        { id: 'in-passport', label: 'Indian Passport', sub: '3.5 × 4.5 cm (413 × 531 px)', w: 413, h: 531 },
+        { id: 'in-visa', label: 'Indian Visa / OCI', sub: '2 × 2 in (600 × 600 px)', w: 600, h: 600 },
+        { id: 'pan-card', label: 'PAN Card Photo', sub: '2.5 × 3.5 cm (295 × 413 px)', w: 295, h: 413 },
+        { id: 'us-passport', label: 'US Passport', sub: '2 × 2 in (600 × 600 px)', w: 600, h: 600 },
+        { id: 'uk-schengen', label: 'UK / Schengen', sub: '3.5 × 4.5 cm (413 × 531 px)', w: 413, h: 531 },
+        { id: 'custom', label: 'Custom Size', sub: 'px / mm / cm / inch', w: 413, h: 531 }
+      ];
+
+      let img = null, fileName = 'passport-photo';
+      let targetW = 413, targetH = 531, bgColor = '#FFFFFF';
+      let zoom = 1, panX = 0, panY = 0, showGuide = true;
+      let dragging = false, dragStartX = 0, dragStartY = 0, panStartX = 0, panStartY = 0;
+
+      const toPx = (val, unit) => {
+        const n = parseFloat(val) || 0;
+        if (unit === 'mm') return Math.round((n / 25.4) * 300);
+        if (unit === 'cm') return Math.round((n / 2.54) * 300);
+        if (unit === 'in') return Math.round(n * 300);
+        return Math.round(n);
+      };
+
+      container.innerHTML = `
+        ${createDropzoneHTML('pp-zone', 'pp-input', 'image/*,.heic,.heif', false, 'Drop a portrait photo here or browse', 'Indian Passport, PAN Card, Visa & Custom sizes — 100% on-device')}
+        <div id="pp-panel" class="hidden mt-6 space-y-5">
+          <!-- Presets -->
+          <div>
+            <label class="block text-[12px] font-medium mb-2" style="color: var(--text-secondary);">Photo Size Preset (300 DPI)</label>
+            <div id="pp-presets" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              ${PRESETS.map((p, i) => `
+                <button type="button" data-id="${p.id}" class="pp-preset-btn liquid-glass rounded-2xl px-3 py-2.5 text-left transition-all border ${i === 0 ? 'ring-2 ring-[#007aff]' : ''}">
+                  <div class="text-[13px] font-medium">${p.label}</div>
+                  <div class="text-[11px]" style="color: var(--text-tertiary);">${p.sub}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Custom Size Inputs -->
+          <div id="pp-custom-box" class="hidden liquid-glass rounded-2xl p-4 grid grid-cols-3 gap-3 items-end">
+            <div>
+              <label class="block text-[12px] font-medium mb-1" style="color: var(--text-secondary);">Width</label>
+              <input id="pp-cw" type="number" min="1" value="3.5" step="any" class="ios-input w-full px-3 py-2 rounded-xl text-[13px]" />
+            </div>
+            <div>
+              <label class="block text-[12px] font-medium mb-1" style="color: var(--text-secondary);">Height</label>
+              <input id="pp-ch" type="number" min="1" value="4.5" step="any" class="ios-input w-full px-3 py-2 rounded-xl text-[13px]" />
+            </div>
+            <div>
+              <label class="block text-[12px] font-medium mb-1" style="color: var(--text-secondary);">Unit</label>
+              <select id="pp-cu" class="ios-input w-full px-3 py-2 rounded-xl text-[13px]">
+                <option value="cm">cm</option>
+                <option value="mm">mm</option>
+                <option value="in">inch</option>
+                <option value="px">px</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Live Crop Preview + Controls -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+            <div class="liquid-glass rounded-2xl p-4 flex flex-col items-center">
+              <div class="text-[12px] font-medium mb-2 flex items-center justify-between w-full" style="color: var(--text-secondary);">
+                <span id="pp-dim-label">413 × 531 px</span>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input id="pp-guide-toggle" type="checkbox" checked class="accent-[#007aff]" />
+                  <span>Face guide</span>
+                </label>
+              </div>
+              <div class="w-full flex items-center justify-center rounded-xl overflow-hidden bg-black/[0.04] dark:bg-black/25 p-3">
+                <canvas id="pp-canvas" class="max-w-full max-h-[320px] rounded-lg shadow-md cursor-grab active:cursor-grabbing touch-none"></canvas>
+              </div>
+              <div class="text-[11px] mt-2" style="color: var(--text-tertiary);">Drag to pan · Use slider to zoom</div>
+            </div>
+
+            <div class="space-y-4">
+              <div class="liquid-glass rounded-2xl p-4 space-y-3">
+                <div>
+                  <label class="flex justify-between text-[12px] font-medium mb-1" style="color: var(--text-secondary);">
+                    <span>Zoom</span><span id="pp-zoom-val">100%</span>
+                  </label>
+                  <input id="pp-zoom" type="range" min="1" max="3" step="0.02" value="1" class="w-full accent-[#007aff]" />
+                </div>
+                <div class="flex justify-end">
+                  <button type="button" id="pp-reset" class="text-[12px] font-medium text-[#007aff] hover:underline">Reset position</button>
+                </div>
+              </div>
+
+              <!-- Background Color Swatches -->
+              <div class="liquid-glass rounded-2xl p-4 space-y-2.5">
+                <div class="text-[12px] font-medium" style="color: var(--text-secondary);">Background Fill</div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" data-bg="#FFFFFF" class="pp-bg-swatch w-7 h-7 rounded-full border border-slate-300 shadow-sm ring-2 ring-[#007aff]" style="background:#FFFFFF" title="White"></button>
+                  <button type="button" data-bg="#DCEEFF" class="pp-bg-swatch w-7 h-7 rounded-full border border-slate-300 shadow-sm" style="background:#DCEEFF" title="Light Blue"></button>
+                  <button type="button" data-bg="#1E64B7" class="pp-bg-swatch w-7 h-7 rounded-full border border-slate-300 shadow-sm" style="background:#1E64B7" title="Passport Blue"></button>
+                  <button type="button" data-bg="#D32F2F" class="pp-bg-swatch w-7 h-7 rounded-full border border-slate-300 shadow-sm" style="background:#D32F2F" title="Red"></button>
+                  <button type="button" data-bg="#111111" class="pp-bg-swatch w-7 h-7 rounded-full border border-slate-300 shadow-sm" style="background:#111111" title="Black"></button>
+                  <label class="inline-flex items-center gap-1.5 text-[12px] ml-1 cursor-pointer" style="color: var(--text-secondary);">
+                    <input id="pp-bg-custom" type="color" value="#ffffff" class="w-7 h-7 rounded-full cursor-pointer border-0 bg-transparent" />
+                    <span>Custom</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Optional Target File Size -->
+              <div class="liquid-glass rounded-2xl p-4 space-y-2">
+                <label class="block text-[12px] font-medium" style="color: var(--text-secondary);">Max File Size (optional, KB)</label>
+                <div class="flex items-center gap-2">
+                  <input id="pp-maxkb" type="number" min="10" placeholder="e.g. 50 or 100" class="ios-input flex-1 px-3 py-2 rounded-xl text-[13px]" />
+                  <select id="pp-format" class="ios-input px-3 py-2 rounded-xl text-[13px]">
+                    <option value="image/jpeg">JPEG</option>
+                    <option value="image/png">PNG</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Sheet Layout Option -->
+              <div class="liquid-glass rounded-2xl p-4 space-y-2">
+                <label class="block text-[12px] font-medium" style="color: var(--text-secondary);">Printable Sheet Size</label>
+                <select id="pp-sheet-size" class="ios-input w-full px-3 py-2 rounded-xl text-[13px]">
+                  <option value="4x6">4 × 6 inch (8 copies @ 300 DPI)</option>
+                  <option value="a4">A4 Sheet (Multiple copies @ 300 DPI)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap justify-end gap-2.5 pt-2">
+            <button type="button" id="pp-dl-sheet" class="ios-btn-secondary px-5 py-2.5 text-[14px]">Download Printable Sheet</button>
+            <button type="button" id="pp-dl-single" class="ios-btn-primary px-6 py-2.5 text-[14px]">Download Single Photo</button>
+          </div>
+        </div>
+      `;
+
+      const canvas = document.getElementById('pp-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const renderPhoto = (includeGuide = true, outCanvas = null) => {
+        if (!img) return;
+        const c = outCanvas || canvas;
+        c.width = targetW;
+        c.height = targetH;
+        const cctx = c.getContext('2d');
+        cctx.fillStyle = bgColor;
+        cctx.fillRect(0, 0, targetW, targetH);
+
+        const baseScale = Math.max(targetW / img.width, targetH / img.height);
+        const drawW = img.width * baseScale * zoom;
+        const drawH = img.height * baseScale * zoom;
+        const dx = (targetW - drawW) / 2 + panX;
+        const dy = (targetH - drawH) / 2 + panY;
+        cctx.drawImage(img, dx, dy, drawW, drawH);
+
+        if (includeGuide && showGuide) {
+          cctx.save();
+          cctx.strokeStyle = 'rgba(255,255,255,0.78)';
+          cctx.lineWidth = Math.max(2, targetW * 0.004);
+          cctx.setLineDash([8, 6]);
+          cctx.beginPath();
+          cctx.ellipse(targetW / 2, targetH * 0.43, targetW * 0.30, targetH * 0.33, 0, 0, Math.PI * 2);
+          cctx.stroke();
+          cctx.restore();
+        }
+        document.getElementById('pp-dim-label').textContent = `${targetW} × ${targetH} px`;
+      };
+
+      const updateCustomSize = () => {
+        const w = toPx(document.getElementById('pp-cw').value, document.getElementById('pp-cu').value);
+        const h = toPx(document.getElementById('pp-ch').value, document.getElementById('pp-cu').value);
+        if (w >= 50 && h >= 50 && w <= 4000 && h <= 4000) {
+          targetW = w; targetH = h; renderPhoto(true);
+        }
+      };
+
+      container.querySelectorAll('.pp-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          container.querySelectorAll('.pp-preset-btn').forEach(b => b.classList.remove('ring-2', 'ring-[#007aff]'));
+          btn.classList.add('ring-2', 'ring-[#007aff]');
+          const p = PRESETS.find(x => x.id === btn.dataset.id);
+          const customBox = document.getElementById('pp-custom-box');
+          if (p.id === 'custom') {
+            customBox.classList.remove('hidden');
+            updateCustomSize();
+          } else {
+            customBox.classList.add('hidden');
+            targetW = p.w; targetH = p.h; panX = 0; panY = 0; zoom = 1;
+            document.getElementById('pp-zoom').value = '1';
+            document.getElementById('pp-zoom-val').textContent = '100%';
+            renderPhoto(true);
+          }
+        });
+      });
+
+      ['pp-cw', 'pp-ch', 'pp-cu'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateCustomSize);
+      });
+
+      document.getElementById('pp-zoom').addEventListener('input', e => {
+        zoom = parseFloat(e.target.value);
+        document.getElementById('pp-zoom-val').textContent = `${Math.round(zoom * 100)}%`;
+        renderPhoto(true);
+      });
+
+      document.getElementById('pp-guide-toggle').addEventListener('change', e => {
+        showGuide = e.target.checked;
+        renderPhoto(true);
+      });
+
+      document.getElementById('pp-reset').addEventListener('click', () => {
+        panX = 0; panY = 0; zoom = 1;
+        document.getElementById('pp-zoom').value = '1';
+        document.getElementById('pp-zoom-val').textContent = '100%';
+        renderPhoto(true);
+      });
+
+      container.querySelectorAll('.pp-bg-swatch').forEach(btn => {
+        btn.addEventListener('click', () => {
+          container.querySelectorAll('.pp-bg-swatch').forEach(b => b.classList.remove('ring-2', 'ring-[#007aff]'));
+          btn.classList.add('ring-2', 'ring-[#007aff]');
+          bgColor = btn.dataset.bg;
+          document.getElementById('pp-bg-custom').value = bgColor;
+          renderPhoto(true);
+        });
+      });
+
+      document.getElementById('pp-bg-custom').addEventListener('input', e => {
+        bgColor = e.target.value;
+        container.querySelectorAll('.pp-bg-swatch').forEach(b => b.classList.remove('ring-2', 'ring-[#007aff]'));
+        renderPhoto(true);
+      });
+
+      // Drag-to-pan on preview canvas
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!img) return;
+        dragging = true; dragStartX = e.clientX; dragStartY = e.clientY;
+        panStartX = panX; panStartY = panY;
+        canvas.setPointerCapture(e.pointerId);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = targetW / Math.max(1, rect.width);
+        const scaleY = targetH / Math.max(1, rect.height);
+        panX = panStartX + (e.clientX - dragStartX) * scaleX;
+        panY = panStartY + (e.clientY - dragStartY) * scaleY;
+        renderPhoto(true);
+      });
+      const stopDrag = () => { dragging = false; };
+      canvas.addEventListener('pointerup', stopDrag);
+      canvas.addEventListener('pointercancel', stopDrag);
+
+      bindDropzone('pp-zone', 'pp-input', async ([file]) => {
+        try {
+          let srcBlob = file;
+          if (/heic|heif/i.test(file.name)) {
+            const conv = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.94 });
+            srcBlob = Array.isArray(conv) ? conv[0] : conv;
+          }
+          img = await createImageBitmap(srcBlob);
+          fileName = file.name.replace(/\.[^.]+$/, '');
+          panX = 0; panY = 0; zoom = 1;
+          document.getElementById('pp-zoom').value = '1';
+          document.getElementById('pp-zoom-val').textContent = '100%';
+          document.getElementById('pp-panel').classList.remove('hidden');
+          renderPhoto(true);
+          showToast(`Loaded ${file.name}`, 'info');
+        } catch {
+          showToast('Could not load image.', 'error');
+        }
+      });
+
+      const exportCanvasWithMaxKB = async (c, fmt, maxKB) => {
+        if (!maxKB || fmt === 'image/png') {
+          return await new Promise(res => c.toBlob(res, fmt, 0.94));
+        }
+        const targetBytes = maxKB * 1024;
+        let low = 0.1, high = 0.96, best = null;
+        for (let i = 0; i < 7; i++) {
+          const mid = (low + high) / 2;
+          const b = await new Promise(res => c.toBlob(res, 'image/jpeg', mid));
+          best = b;
+          if (b.size <= targetBytes) low = mid;
+          else high = mid;
+        }
+        return best;
+      };
+
+      document.getElementById('pp-dl-single').addEventListener('click', async () => {
+        if (!img) return;
+        const out = document.createElement('canvas');
+        renderPhoto(false, out);
+        const fmt = document.getElementById('pp-format').value;
+        const maxKB = parseFloat(document.getElementById('pp-maxkb').value) || 0;
+        const blob = await exportCanvasWithMaxKB(out, fmt, maxKB);
+        const ext = fmt === 'image/png' ? 'png' : 'jpg';
+        downloadBlob(blob, `${fileName}-${targetW}x${targetH}.${ext}`);
+      });
+
+      document.getElementById('pp-dl-sheet').addEventListener('click', async () => {
+        if (!img) return;
+        const single = document.createElement('canvas');
+        renderPhoto(false, single);
+
+        const sheetType = document.getElementById('pp-sheet-size').value;
+        const sheet = document.createElement('canvas');
+        sheet.width = sheetType === 'a4' ? 2480 : 1800;
+        sheet.height = sheetType === 'a4' ? 3508 : 1200;
+        const sctx = sheet.getContext('2d');
+        sctx.fillStyle = '#FFFFFF';
+        sctx.fillRect(0, 0, sheet.width, sheet.height);
+
+        const gap = 28;
+        const cols = sheetType === 'a4' ? Math.max(1, Math.floor((sheet.width - gap) / (targetW + gap))) : 4;
+        const rows = sheetType === 'a4' ? Math.max(1, Math.floor((sheet.height - gap) / (targetH + gap))) : 2;
+        const drawW = sheetType === '4x6' ? Math.min(targetW, Math.floor((sheet.width - gap * (cols + 1)) / cols)) : targetW;
+        const drawH = sheetType === '4x6' ? Math.round(drawW * (targetH / targetW)) : targetH;
+        const startX = Math.round((sheet.width - (cols * drawW + (cols - 1) * gap)) / 2);
+        const startY = Math.round((sheet.height - (rows * drawH + (rows - 1) * gap)) / 2);
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const x = startX + c * (drawW + gap);
+            const y = startY + r * (drawH + gap);
+            if (x + drawW <= sheet.width && y + drawH <= sheet.height) {
+              sctx.drawImage(single, x, y, drawW, drawH);
+              sctx.strokeStyle = '#cbd5e1';
+              sctx.lineWidth = 2;
+              sctx.strokeRect(x, y, drawW, drawH);
+            }
+          }
+        }
+        const blob = await new Promise(res => sheet.toBlob(res, 'image/jpeg', 0.95));
+        downloadBlob(blob, `${fileName}-sheet-${sheetType}.jpg`);
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 13. BACKGROUND REMOVER & COLOR CHANGER (100% On-Device)
+    // -------------------------------------------------------------------------
+    function initBGRemover(container) {
+      let srcImg = null, fileName = 'image';
+      let maskAlpha = null; // Uint8ClampedArray per pixel
+      let bgMode = 'transparent';
+      let bgSolidColor = '#FFFFFF';
+      let pickedRGB = null; // custom eyedropper color
+      let pickActive = false;
+
+      container.innerHTML = `
+        ${createDropzoneHTML('bg-zone', 'bg-input', 'image/*,.heic,.heif', false, 'Drop a photo to remove its background', 'Runs 100% on-device — swap with White, Red, Blue, Black, or transparent PNG')}
+        <div id="bg-panel" class="hidden mt-6 space-y-5">
+          <!-- Mode & Actions -->
+          <div class="liquid-glass rounded-2xl p-4 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="bg-run-smart" class="ios-btn-primary px-5 py-2 text-[13px]">Remove Background</button>
+                <button type="button" id="bg-run-ai" class="ios-btn-secondary px-4 py-2 text-[13px]">Try AI Model (On-Device)</button>
+                <button type="button" id="bg-pick-btn" class="ios-btn-secondary px-4 py-2 text-[13px]">Pick BG Color</button>
+              </div>
+              <span id="bg-status" class="text-[12px]" style="color: var(--text-tertiary);">Ready</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="flex justify-between text-[12px] font-medium mb-1" style="color: var(--text-secondary);">
+                  <span>Color Tolerance</span><span id="bg-tol-val">38</span>
+                </label>
+                <input id="bg-tol" type="range" min="8" max="120" value="38" class="w-full accent-[#007aff]" />
+              </div>
+              <div>
+                <label class="flex justify-between text-[12px] font-medium mb-1" style="color: var(--text-secondary);">
+                  <span>Edge Feathering</span><span id="bg-feather-val">2</span>
+                </label>
+                <input id="bg-feather" type="range" min="0" max="6" value="2" class="w-full accent-[#007aff]" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Preview Canvas -->
+          <div class="liquid-glass rounded-2xl p-4 flex flex-col items-center">
+            <div id="bg-canvas-wrap" class="w-full flex items-center justify-center rounded-xl overflow-hidden p-3 min-h-[240px]"
+                 style="background-image: linear-gradient(45deg, rgba(148,163,184,0.22) 25%, transparent 25%), linear-gradient(-45deg, rgba(148,163,184,0.22) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(148,163,184,0.22) 75%), linear-gradient(-45deg, transparent 75%, rgba(148,163,184,0.22) 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0;">
+              <canvas id="bg-canvas" class="max-w-full max-h-[380px] rounded-lg shadow-sm"></canvas>
+            </div>
+          </div>
+
+          <!-- New Background Swatches -->
+          <div class="liquid-glass rounded-2xl p-4 space-y-3">
+            <div class="text-[12px] font-medium" style="color: var(--text-secondary);">Choose New Background</div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button type="button" data-mode="transparent" class="bg-swatch px-3 py-1.5 rounded-full text-[12px] font-medium border border-slate-300 dark:border-white/20 ring-2 ring-[#007aff]">Transparent</button>
+              <button type="button" data-mode="solid" data-color="#FFFFFF" class="bg-swatch w-8 h-8 rounded-full border border-slate-300 shadow-sm" style="background:#FFFFFF" title="White"></button>
+              <button type="button" data-mode="solid" data-color="#D32F2F" class="bg-swatch w-8 h-8 rounded-full border border-slate-300 shadow-sm" style="background:#D32F2F" title="Red"></button>
+              <button type="button" data-mode="solid" data-color="#1E64B7" class="bg-swatch w-8 h-8 rounded-full border border-slate-300 shadow-sm" style="background:#1E64B7" title="Passport Blue"></button>
+              <button type="button" data-mode="solid" data-color="#DCEEFF" class="bg-swatch w-8 h-8 rounded-full border border-slate-300 shadow-sm" style="background:#DCEEFF" title="Light Blue"></button>
+              <button type="button" data-mode="solid" data-color="#111111" class="bg-swatch w-8 h-8 rounded-full border border-slate-300 shadow-sm" style="background:#111111" title="Black"></button>
+              <label class="inline-flex items-center gap-1.5 text-[12px] ml-1 cursor-pointer" style="color: var(--text-secondary);">
+                <input id="bg-custom-color" type="color" value="#1e64b7" class="w-8 h-8 rounded-full cursor-pointer border-0 bg-transparent" />
+                <span>Custom</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap justify-end gap-2.5">
+            <button type="button" id="bg-dl-png" class="ios-btn-secondary px-5 py-2.5 text-[14px]">Download PNG</button>
+            <button type="button" id="bg-dl-jpg" class="ios-btn-primary px-6 py-2.5 text-[14px]">Download JPEG</button>
+          </div>
+        </div>
+      `;
+
+      const canvas = document.getElementById('bg-canvas');
+      const ctx = canvas.getContext('2d');
+      const statusEl = document.getElementById('bg-status');
+
+      const compositePreview = (targetCanvas = null, forceSolid = false) => {
+        if (!srcImg) return;
+        const c = targetCanvas || canvas;
+        const w = srcImg.width, h = srcImg.height;
+        c.width = w; c.height = h;
+        const cctx = c.getContext('2d');
+        cctx.clearRect(0, 0, w, h);
+
+        if (bgMode === 'solid' || forceSolid) {
+          cctx.fillStyle = bgMode === 'solid' ? bgSolidColor : '#FFFFFF';
+          cctx.fillRect(0, 0, w, h);
+        }
+
+        const off = document.createElement('canvas');
+        off.width = w; off.height = h;
+        const octx = off.getContext('2d');
+        octx.drawImage(srcImg, 0, 0, w, h);
+        if (maskAlpha) {
+          const imgData = octx.getImageData(0, 0, w, h);
+          const d = imgData.data;
+          for (let i = 0; i < w * h; i++) {
+            d[i * 4 + 3] = Math.min(d[i * 4 + 3], maskAlpha[i]);
+          }
+          octx.putImageData(imgData, 0, 0);
+        }
+        cctx.drawImage(off, 0, 0);
+      };
+
+      const runSmartFloodFill = () => {
+        if (!srcImg) return;
+        const w = srcImg.width, h = srcImg.height;
+        const off = document.createElement('canvas');
+        off.width = w; off.height = h;
+        const octx = off.getContext('2d');
+        octx.drawImage(srcImg, 0, 0, w, h);
+        const data = octx.getImageData(0, 0, w, h).data;
+
+        const tol = parseInt(document.getElementById('bg-tol').value, 10);
+        const feather = parseInt(document.getElementById('bg-feather').value, 10);
+
+        // Determine reference BG color from corner average or eyedropper pick
+        let refR, refG, refB;
+        if (pickedRGB) {
+          [refR, refG, refB] = pickedRGB;
+        } else {
+          const samples = [
+            0, (w - 1) * 4, ((h - 1) * w) * 4, ((h - 1) * w + (w - 1)) * 4
+          ];
+          refR = samples.reduce((s, idx) => s + data[idx], 0) / samples.length;
+          refG = samples.reduce((s, idx) => s + data[idx + 1], 0) / samples.length;
+          refB = samples.reduce((s, idx) => s + data[idx + 2], 0) / samples.length;
+        }
+
+        const colorDist = (idx) => {
+          const dr = data[idx] - refR;
+          const dg = data[idx + 1] - refG;
+          const db = data[idx + 2] - refB;
+          return Math.sqrt(dr * dr + dg * dg + db * db);
+        };
+
+        const alpha = new Uint8ClampedArray(w * h);
+        alpha.fill(255);
+        const visited = new Uint8Array(w * h);
+        const stack = [];
+
+        const pushIfMatch = (x, y) => {
+          if (x < 0 || y < 0 || x >= w || y >= h) return;
+          const p = y * w + x;
+          if (visited[p]) return;
+          const dist = colorDist(p * 4);
+          if (dist <= tol * 1.45) {
+            visited[p] = 1;
+            stack.push(p);
+          }
+        };
+
+        // Seed flood-fill along outer border
+        for (let x = 0; x < w; x++) { pushIfMatch(x, 0); pushIfMatch(x, h - 1); }
+        for (let y = 0; y < h; y++) { pushIfMatch(0, y); pushIfMatch(w - 1, y); }
+
+        while (stack.length) {
+          const p = stack.pop();
+          alpha[p] = 0;
+          const x = p % w, y = (p - x) / w;
+          pushIfMatch(x + 1, y); pushIfMatch(x - 1, y);
+          pushIfMatch(x, y + 1); pushIfMatch(x, y - 1);
+        }
+
+        // Optional simple box feathering on edge alpha
+        if (feather > 0) {
+          const blurred = new Uint8ClampedArray(alpha);
+          for (let y = feather; y < h - feather; y++) {
+            for (let x = feather; x < w - feather; x++) {
+              const p = y * w + x;
+              if (alpha[p] === 255 && (alpha[p - 1] === 0 || alpha[p + 1] === 0 || alpha[p - w] === 0 || alpha[p + w] === 0)) {
+                let sum = 0, cnt = 0;
+                for (let dy = -feather; dy <= feather; dy++) {
+                  for (let dx = -feather; dx <= feather; dx++) {
+                    sum += alpha[(y + dy) * w + (x + dx)];
+                    cnt++;
+                  }
+                }
+                blurred[p] = Math.round(sum / cnt);
+              }
+            }
+          }
+          maskAlpha = blurred;
+        } else {
+          maskAlpha = alpha;
+        }
+
+        compositePreview();
+        statusEl.textContent = 'Smart BG removed (on-device)';
+      };
+
+      document.getElementById('bg-run-smart').addEventListener('click', runSmartFloodFill);
+
+      document.getElementById('bg-run-ai').addEventListener('click', async () => {
+        if (!srcImg) return;
+        statusEl.textContent = 'Loading on-device AI model...';
+        try {
+          const mod = await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.4.5/dist/browser/index.mjs');
+          const removeBackground = mod.default || mod.removeBackground;
+          if (!removeBackground) throw new Error('Model unavailable');
+          const off = document.createElement('canvas');
+          off.width = srcImg.width; off.height = srcImg.height;
+          off.getContext('2d').drawImage(srcImg, 0, 0);
+          const inputBlob = await new Promise(res => off.toBlob(res, 'image/png'));
+          statusEl.textContent = 'Segmenting subject...';
+          const outBlob = await removeBackground(inputBlob);
+          const bmp = await createImageBitmap(outBlob);
+          const c2 = document.createElement('canvas');
+          c2.width = srcImg.width; c2.height = srcImg.height;
+          const ctx2 = c2.getContext('2d');
+          ctx2.drawImage(bmp, 0, 0, srcImg.width, srcImg.height);
+          const px = ctx2.getImageData(0, 0, srcImg.width, srcImg.height).data;
+          maskAlpha = new Uint8ClampedArray(srcImg.width * srcImg.height);
+          for (let i = 0; i < maskAlpha.length; i++) maskAlpha[i] = px[i * 4 + 3];
+          compositePreview();
+          statusEl.textContent = 'AI BG removed (on-device)';
+          showToast('Background removed with AI.', 'success');
+        } catch {
+          statusEl.textContent = 'Using smart on-device fallback';
+          showToast('AI model unavailable — using instant smart removal.', 'info');
+          runSmartFloodFill();
+        }
+      });
+
+      document.getElementById('bg-pick-btn').addEventListener('click', () => {
+        pickActive = !pickActive;
+        canvas.style.cursor = pickActive ? 'crosshair' : 'default';
+        statusEl.textContent = pickActive ? 'Click the background color on the photo' : 'Ready';
+      });
+
+      canvas.addEventListener('click', (e) => {
+        if (!pickActive || !srcImg) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = Math.min(srcImg.width - 1, Math.max(0, Math.floor((e.clientX - rect.left) * (srcImg.width / rect.width))));
+        const y = Math.min(srcImg.height - 1, Math.max(0, Math.floor((e.clientY - rect.top) * (srcImg.height / rect.height))));
+        const off = document.createElement('canvas');
+        off.width = srcImg.width; off.height = srcImg.height;
+        const octx = off.getContext('2d');
+        octx.drawImage(srcImg, 0, 0);
+        const p = octx.getImageData(x, y, 1, 1).data;
+        pickedRGB = [p[0], p[1], p[2]];
+        pickActive = false;
+        canvas.style.cursor = 'default';
+        runSmartFloodFill();
+      });
+
+      document.getElementById('bg-tol').addEventListener('input', e => {
+        document.getElementById('bg-tol-val').textContent = e.target.value;
+        if (maskAlpha) runSmartFloodFill();
+      });
+      document.getElementById('bg-feather').addEventListener('input', e => {
+        document.getElementById('bg-feather-val').textContent = e.target.value;
+        if (maskAlpha) runSmartFloodFill();
+      });
+
+      container.querySelectorAll('.bg-swatch').forEach(btn => {
+        btn.addEventListener('click', () => {
+          container.querySelectorAll('.bg-swatch').forEach(b => b.classList.remove('ring-2', 'ring-[#007aff]'));
+          btn.classList.add('ring-2', 'ring-[#007aff]');
+          bgMode = btn.dataset.mode;
+          if (bgMode === 'solid') bgSolidColor = btn.dataset.color;
+          compositePreview();
+        });
+      });
+
+      document.getElementById('bg-custom-color').addEventListener('input', e => {
+        bgMode = 'solid';
+        bgSolidColor = e.target.value;
+        container.querySelectorAll('.bg-swatch').forEach(b => b.classList.remove('ring-2', 'ring-[#007aff]'));
+        compositePreview();
+      });
+
+      bindDropzone('bg-zone', 'bg-input', async ([file]) => {
+        try {
+          let srcBlob = file;
+          if (/heic|heif/i.test(file.name)) {
+            const conv = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.94 });
+            srcBlob = Array.isArray(conv) ? conv[0] : conv;
+          }
+          srcImg = await createImageBitmap(srcBlob);
+          fileName = file.name.replace(/\.[^.]+$/, '');
+          maskAlpha = null;
+          pickedRGB = null;
+          document.getElementById('bg-panel').classList.remove('hidden');
+          compositePreview();
+          statusEl.textContent = 'Click "Remove Background" to begin';
+        } catch {
+          showToast('Could not load image.', 'error');
+        }
+      });
+
+      document.getElementById('bg-dl-png').addEventListener('click', async () => {
+        if (!srcImg) return;
+        const out = document.createElement('canvas');
+        compositePreview(out, false);
+        const blob = await new Promise(res => out.toBlob(res, 'image/png'));
+        downloadBlob(blob, `${fileName}-no-bg.png`);
+      });
+
+      document.getElementById('bg-dl-jpg').addEventListener('click', async () => {
+        if (!srcImg) return;
+        const out = document.createElement('canvas');
+        compositePreview(out, true);
+        const blob = await new Promise(res => out.toBlob(res, 'image/jpeg', 0.94));
+        downloadBlob(blob, `${fileName}-bg.jpg`);
+      });
+    }
+
+    // Initialize Home Grid
+    renderTools();
+  </script>
+</body>
+</html>
