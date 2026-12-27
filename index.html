@@ -604,7 +604,7 @@ async function nodesToPdf(nodes,prog){
     setProgress(prog,30+i/nodes.length*65,`Page ${i+1} of ${nodes.length}...`);
     const n=nodes[i], c=await modernScreenshot.domToCanvas(n,{scale:2.5,backgroundColor:'#fff'});
     const W=n.offsetWidth*.75, full=parseFloat(n.style.minHeight)*(/pt$/.test(n.style.minHeight)?1:.75)||n.offsetHeight*.75, pxH=Math.floor(full*c.width/W);
-    for(let y=0;y<c.height-8;y+=pxH){
+    for(let y=0;y<c.height-(y?100:0);y+=pxH){
       const part=document.createElement('canvas');part.width=c.width;part.height=pxH;
       const x=part.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,pxH);x.drawImage(c,0,-y);
       const o=W>full?'l':'p';
@@ -615,11 +615,82 @@ async function nodesToPdf(nodes,prog){
   return pdf.output('blob');
 }
 function renderHost(){const h=document.createElement('div');h.style.cssText='position:fixed;left:-20000px;top:0;background:#fff;color:#000;line-height:normal;text-align:left';document.body.appendChild(h);return h;}
+// Word features the renderer lacks: unequal columns, drawn lines and text boxes
+async function prepareDocx(file){
+  const z=await JSZip.loadAsync(await file.arrayBuffer()), shapes=[];
+  const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const all=(n,t)=>[...n.getElementsByTagName(t)], one=(n,t)=>n.getElementsByTagName(t)[0];
+  for(const path of Object.keys(z.files).filter(p=>/^word\/(document|header\d*|footer\d*)\.xml$/.test(p))){
+    const x=new DOMParser().parseFromString(await z.file(path).async('string'),'application/xml');
+    const el=(t,attrs={},...kids)=>{const e=x.createElementNS(W,'w:'+t);for(const k in attrs)e.setAttributeNS(W,'w:'+k,attrs[k]);e.append(...kids);return e};
+    for(const a of all(x,'wp:anchor')){
+      if(!one(a,'wps:wsp'))continue;
+      let run=a.parentNode,alt=null;while(run&&run.nodeName!=='w:r'){if(run.nodeName==='mc:AlternateContent')alt=run;run=run.parentNode}
+      if(!run)continue;
+      const pos=t=>{const p=one(a,t);return {from:p.getAttribute('relativeFrom'),pt:(+(one(p,'wp:posOffset')?.textContent||0))/12700}};
+      const ext=one(a,'wp:extent'), box=one(a,'w:txbxContent'), ln=one(a,'a:ln');
+      const paras=box?all(box,'w:p').map(p=>({align:one(p,'w:jc')?.getAttribute('w:val'),runs:all(p,'w:r').map(r=>({
+        text:all(r,'w:t').map(t=>t.textContent).join(''),size:(+one(r,'w:sz')?.getAttribute('w:val')||22)/2,
+        color:one(r,'w:color')?.getAttribute('w:val'),font:one(r,'w:rFonts')?.getAttribute('w:ascii'),bold:!!one(r,'w:b')}))})):null;
+      const id=shapes.push({x:pos('wp:positionH'),y:pos('wp:positionV'),w:ext.getAttribute('cx')/12700,h:ext.getAttribute('cy')/12700,paras,line:ln&&!one(ln,'a:noFill')?(+ln.getAttribute('w')||9525)/12700:0})-1;
+      const t=el('t');t.textContent=`⟦${id}⟧`;run.parentNode.insertBefore(el('r',{},t),run);
+      (alt||a.parentNode).remove();
+    }
+    const body=one(x,'w:body');
+    if(body){
+      let group=[];
+      for(const node of [...body.children]){
+        const end=node.nodeName==='w:sectPr';if(!end)group.push(node);
+        const sect=end?node:node.nodeName==='w:p'&&one(node,'w:sectPr'); if(!sect)continue;
+        const cols=all(sect,'w:col'), at=group.findIndex(p=>all(p,'w:br').some(b=>b.getAttribute('w:type')==='column'));
+        if(cols.length===2&&at>0){
+          const gap=+cols[0].getAttribute('w:space')||0, widths=[+cols[0].getAttribute('w:w')+gap,+cols[1].getAttribute('w:w')];
+          all(group[at],'w:br').filter(b=>b.getAttribute('w:type')==='column').forEach(b=>b.remove());
+          const cell=(i,nodes)=>el('tc',{},el('tcPr',{},el('tcW',{w:widths[i],type:'dxa'}),el('tcMar',{},el('left',{w:0,type:'dxa'}),el('right',{w:i?0:gap,type:'dxa'}))),...nodes);
+          const table=el('tbl',{},el('tblPr',{},el('tblW',{w:widths[0]+widths[1],type:'dxa'}),el('tblLayout',{type:'fixed'})),el('tblGrid',{},...widths.map(w=>el('gridCol',{w}))));
+          body.insertBefore(table,group[0]);
+          table.append(el('tr',{},cell(0,group.slice(0,at)),cell(1,group.slice(at))));
+          one(sect,'w:cols').remove();
+        }
+        group=[];
+      }
+      // merge continuous sections so they stay on one page
+      const last=[...body.children].pop();
+      for(const sp of all(body,'w:sectPr')){ if(sp===last)continue;
+        for(const ref of [...sp.children].filter(c=>/Reference$/.test(c.nodeName)))if(![...last.children].some(c=>c.nodeName===ref.nodeName))last.prepend(ref);
+        sp.remove();
+      }
+    }
+    z.file(path,new XMLSerializer().serializeToString(x));
+  }
+  return {data:await z.generateAsync({type:'arraybuffer'}),shapes};
+}
+function drawShapes(h,shapes){
+  for(const sec of h.querySelectorAll('section.docx')){
+    sec.style.position='relative';
+    const found=[],walk=document.createTreeWalker(sec,NodeFilter.SHOW_TEXT);
+    while(walk.nextNode())if(walk.currentNode.data.includes('⟦'))found.push(walk.currentNode);
+    const marks=found.map(n=>({id:+n.data.match(/⟦(\d+)⟧/)[1],p:n.parentElement.closest('p'),n}));
+    marks.forEach(m=>m.n.data=m.n.data.replace(/⟦\d+⟧/g,''));
+    const sr=sec.getBoundingClientRect(), cs=getComputedStyle(sec);
+    for(const m of marks){
+      const s=shapes[m.id], r=m.p.getBoundingClientRect(), pt=v=>v*.75;
+      const left=s.x.from==='page'?s.x.pt:pt(parseFloat(cs.paddingLeft))+s.x.pt;
+      const top=s.y.from==='page'?s.y.pt:s.y.from==='paragraph'||s.y.from==='line'?pt(r.top-sr.top)+s.y.pt:pt(parseFloat(cs.paddingTop))+s.y.pt;
+      const d=document.createElement('div');d.style.cssText=`position:absolute;left:${left}pt;top:${top}pt;width:${Math.max(s.w,.5)}pt;height:${Math.max(s.h,.5)}pt`;
+      if(!s.paras){ if(s.h<2)d.style.borderTop=`${Math.max(s.line,.5)}pt solid #000`; else if(s.w<2)d.style.borderLeft=`${Math.max(s.line,.5)}pt solid #000`; else if(s.line)d.style.border=`${s.line}pt solid #000`; }
+      else for(const para of s.paras){const p=document.createElement('div');p.style.cssText=`text-align:${para.align==='center'?'center':para.align==='right'||para.align==='end'?'right':'left'};line-height:1.15`;
+        for(const q of para.runs){const sp=document.createElement('span');sp.textContent=q.text;sp.style.cssText=`font-size:${q.size}pt;white-space:pre-wrap;font-weight:${q.bold?700:400};font-family:"${q.font||'Times New Roman'}",serif;color:${q.color&&q.color!=='auto'?'#'+q.color:'#000'}`;p.appendChild(sp)}
+        d.appendChild(p)}
+      sec.appendChild(d);
+    }
+  }
+}
 async function docxToPdf(file){
   const h=renderHost();
-  try{await docxPreview.renderAsync(await file.arrayBuffer(),h,null,{inWrapper:false,breakPages:true,ignoreLastRenderedPageBreak:false,useBase64URL:true,experimental:true,renderHeaders:true,renderFooters:true});
+  try{const doc=await prepareDocx(file);await docxPreview.renderAsync(doc.data,h,null,{inWrapper:false,breakPages:true,ignoreLastRenderedPageBreak:false,useBase64URL:true,experimental:true,renderHeaders:true,renderFooters:true});
     h.querySelectorAll('style').forEach(t=>t.textContent=symbols(t.textContent).replace(/font-family:\s*"?(Symbol|Wingdings)"?/gi,'font-family: Arial'));
-    await pageBorders(file,h); await document.fonts.ready; return await nodesToPdf([...h.querySelectorAll('section.docx')],'w2p-prog');}finally{h.remove()}
+    await pageBorders(file,h); await document.fonts.ready; h.insertAdjacentHTML('beforeend','<style>section.docx,section.docx *{hyphens:manual!important;-webkit-hyphens:manual!important}</style>'); drawShapes(h,doc.shapes); return await nodesToPdf([...h.querySelectorAll('section.docx')],'w2p-prog');}finally{h.remove()}
 }
 async function pptxToPdf(file){
   const h=renderHost();
@@ -657,7 +728,7 @@ async function mediaPipeCutout(src){
   const mask=await new Promise((ok,no)=>{setTimeout(()=>no(new Error('timeout')),30000);m.onResults(r=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(r.segmentationMask,0,0,W,H);ok(x.getImageData(0,0,W,H).data)});m.send({image:src}).catch(no)});
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(src,0,0);
   const im=x.getImageData(0,0,W,H);
-  for(let i=0;i<mask.length;i+=4){const t=Math.max(0,Math.min(1,((mask[i+3]<255?mask[i+3]:mask[i])/255-.35)/.45));im.data[i+3]*=t*t*(3-2*t);}
+  for(let i=0;i<mask.length;i+=4){const t=Math.max(0,Math.min(1,((mask[i+3]<255?mask[i+3]:mask[i])/255-.35)/.45));im.data[i+3]*=t;}
   x.putImageData(im,0,0);return c;
 }
 // Backup HEIC decoder that needs no web worker
@@ -671,20 +742,39 @@ async function heicOnPage(file){
 }
 // Person cutout (MODNet, Apache-2.0, runs in the browser)
 let segP;
-async function personCutout(src){
-  try{return await modnetCutout(src)}catch(e){console.warn('MODNet failed, using backup',e);return mediaPipeCutout(src)}
+async function rawCutout(src){
+  try{return {canvas:await modnetCutout(src),hq:true}}catch(e){console.warn('MODNet failed',e);segP=null;return {canvas:await mediaPipeCutout(src),hq:false}}
 }
+async function personCutout(src){return cleanEdges(src,(await rawCutout(src)).canvas,.4)}
 async function modnetCutout(src){
   const k=Math.min(1,2000/Math.max(src.width,src.height)),c=document.createElement('canvas');c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);
   c.getContext('2d').drawImage(src,0,0,c.width,c.height);
-  segP=segP||import(J+'@huggingface/transformers@3.5.1').then(t=>t.pipeline('background-removal','Xenova/modnet',{dtype:'fp32'})).catch(e=>{segP=null;throw e});
-  const url=URL.createObjectURL(await new Promise(r=>c.toBlob(r,'image/png')));
-  let o=await (await segP)(url); URL.revokeObjectURL(url); o=Array.isArray(o)?o[0]:o;
-  const m=document.createElement('canvas');m.width=o.width;m.height=o.height;
-  m.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(o.rgba().data),o.width,o.height),0,0);
+  segP=segP||(async()=>{const T=await import(J+'@huggingface/transformers@3.5.1');return {T,model:await T.AutoModel.from_pretrained('Xenova/modnet',{dtype:'fp32'}),proc:await T.AutoProcessor.from_pretrained('Xenova/modnet')}})();
+  const {T,model,proc}=await segP, url=URL.createObjectURL(await new Promise(r=>c.toBlob(r,'image/png')));
+  const img=await T.RawImage.fromURL(url);URL.revokeObjectURL(url);
+  const {output}=await model({input:(await proc(img)).pixel_values});
+  const m=await T.RawImage.fromTensor(output[0].mul(255).to('uint8')).resize(src.width,src.height);
   const out=document.createElement('canvas');out.width=src.width;out.height=src.height;
-  const x=out.getContext('2d');x.drawImage(src,0,0);x.globalCompositeOperation='destination-in';x.drawImage(m,0,0,src.width,src.height);
-  return out;
+  const x=out.getContext('2d');x.drawImage(src,0,0);const d=x.getImageData(0,0,src.width,src.height);
+  for(let i=0;i<m.data.length;i++)d.data[i*4+3]=m.data[i];
+  x.putImageData(d,0,0);return out;
+}
+// trims the fringe and replaces left-over background colour on edge pixels with the subject's colour
+function cleanEdges(src,raw,trim){
+  const W=raw.width,H=raw.height,mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+  const out=mk(W,H),x=out.getContext('2d');x.drawImage(raw,0,0);
+  const d=x.getImageData(0,0,W,H),a=d.data,lo=.1+trim*.6,hi=Math.min(.98,lo+.3);
+  const solid=mk(W,H),sx=solid.getContext('2d'),sd=sx.createImageData(W,H);
+  for(let i=0;i<a.length;i+=4)if(a[i+3]>245){sd.data.set(a.subarray(i,i+4),i)}
+  sx.putImageData(sd,0,0);
+  const small=mk(Math.max(1,W>>3),Math.max(1,H>>3));small.getContext('2d').drawImage(solid,0,0,small.width,small.height);
+  const near=mk(W,H),nx=near.getContext('2d');nx.drawImage(small,0,0,W,H);const n=nx.getImageData(0,0,W,H).data;
+  for(let i=0;i<a.length;i+=4){
+    const v=a[i+3]/255,t=Math.max(0,Math.min(1,(v-lo)/(hi-lo))),al=t*t*(3-2*t);
+    if(al<.99&&al>0&&n[i+3]>0){const m=(1-al)*.85;for(let c=0;c<3;c++)a[i+c]=a[i+c]*(1-m)+n[i+c]*m;}
+    a[i+3]=al*255;
+  }
+  x.putImageData(d,0,0);return out;
 }
 // head position from a cutout, for passport framing
 function findHead(cut){
@@ -717,7 +807,7 @@ function findHead(cut){
       { id: 'heic-convert', category: 'images', title: 'HEIC Converter', desc: 'Convert iPhone HEIC/HEIF with native + fallback.', tint: 'bg-zinc-500/12 text-zinc-700 dark:bg-zinc-300/15 dark:text-zinc-200', icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 18h.01"/></svg>` },
       { id: 'compress-image', category: 'images', title: 'Compress Image', desc: 'Compress photos to an exact KB or MB size.', tint: 'bg-cyan-500/12 text-cyan-700 dark:bg-cyan-400/15 dark:text-cyan-300', icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg>` },
       { id: 'passport-photo', category: 'images', title: 'Passport Photo Maker', desc: 'Indian Passport, PAN, Visa & custom sizes.', tint: 'bg-violet-500/12 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300', icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="12" cy="10" r="3"/><path d="M7 18c1.2-2.2 3-3.2 5-3.2s3.8 1 5 3.2"/></svg>` },
-      { id: 'bg-remover', category: 'images', title: 'BG Remover & Color', desc: 'Solid-wall cutout, AI option & custom colors.', tint: 'bg-rose-500/12 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300', icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/></svg>` }
+      { id: 'bg-remover', category: 'images', title: 'BG Remover & Color', desc: 'Automatic background removal and any colour.', tint: 'bg-rose-500/12 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300', icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/></svg>` }
     ];
 
     let activeCategory = 'all';
@@ -2012,233 +2102,63 @@ function findHead(cut){
 
     // 13. BACKGROUND REMOVER (Multi-Sample Solid Wall + Shadow Tolerance + AI Option)
     function initBGRemover(container) {
-      let srcImg = null, fileName = 'image', maskAlpha = null;
-      let bgMode = 'transparent', bgSolidColor = '#FFFFFF', pickedRGB = null, pickActive = false;
+  const sw = ['transparent','#ffffff','#1e64b7','#87cefa','#d32f2f','#000000','#2e7d32','#9e9e9e'];
+  container.innerHTML = `<div class="glass" style="padding:20px;border-radius:26px;text-align:center">
+    <h2 style="font-size:24px;font-weight:700">Background Remover</h2>
+    <p style="opacity:.65;font-size:14px;margin:4px 0 16px">Add a photo of a person. The background is removed automatically.</p>
+    <label style="display:block;padding:22px;border:2px dashed #007aff;border-radius:20px;cursor:pointer;color:#007aff;font-weight:600">Choose photo
+      <input id="bg-input" type="file" accept="image/*,.heic,.heif" style="display:none"></label>
+    <p id="bg-status" style="margin:12px 0;font-size:14px"></p>
+    <div id="bg-work" style="display:none">
+      <canvas id="bg-canvas" style="max-width:100%;max-height:60vh;border-radius:18px;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/20px 20px"></canvas>
+      <div id="bg-colors" style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:16px 0">
+        ${sw.map(c=>`<button type="button" data-color="${c}" aria-label="${c}" style="width:42px;height:42px;border-radius:50%;border:2px solid #8886;background:${c==='transparent'?'repeating-conic-gradient(#bbb 0 25%,#fff 0 50%) 0 0/14px 14px':c}"></button>`).join('')}
+        <input id="bg-custom" type="color" aria-label="Custom colour" style="width:42px;height:42px">
+      </div>
+      <label style="display:block;font-size:13px">Edge trim (move right if old background still shows)
+        <input id="bg-trim" type="range" min="0" max="100" value="40" style="width:100%"></label>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap">
+        <button id="bg-dl-png" type="button" style="padding:12px 22px;border-radius:999px;background:#007aff;color:#fff;font-weight:600">Download PNG</button>
+        <button id="bg-dl-jpg" type="button" style="padding:12px 22px;border-radius:999px;border:1px solid #007aff;color:#007aff;font-weight:600">Download JPG</button>
+      </div></div></div>`;
+  const $ = id => container.querySelector('#' + id), canvas = $('bg-canvas');
+  let src, raw, cut, color = '#ffffff', name = 'photo', job = 0;
+  const draw = () => {
+    if (!cut) return;
+    canvas.width = cut.width; canvas.height = cut.height;
+    const x = canvas.getContext('2d');
+    if (color !== 'transparent') { x.fillStyle = color; x.fillRect(0, 0, cut.width, cut.height); }
+    x.drawImage(cut, 0, 0);
+  };
+  const refine = () => { cut = cleanEdges(src, raw, $('bg-trim').value / 100); draw(); };
+  $('bg-input').addEventListener('change', async e => {
+    const file = e.target.files[0]; if (!file) return;
+    const mine = ++job; $('bg-work').style.display = 'none';
+    $('bg-status').textContent = 'Removing background… the first time can take a minute.';
+    try {
+      const { bitmap } = await decodeAnyImageToBitmap(file);
+      const result = await rawCutout(bitmap);
+      if (mine !== job) return;
+      src = bitmap; raw = result.canvas; name = file.name.replace(/\.[^.]+$/, '');
+      $('bg-status').textContent = result.hq ? 'Done (high-quality mode)' : 'Done (basic mode: the high-quality AI could not load)';
+      $('bg-work').style.display = 'block'; refine();
+    } catch (err) { console.warn(err); $('bg-status').textContent = 'Could not remove the background. Check your internet and try again.'; }
+  });
+  $('bg-colors').addEventListener('click', e => { const c = e.target.dataset.color; if (c) { color = c; draw(); } });
+  $('bg-custom').addEventListener('input', e => { color = e.target.value; draw(); });
+  $('bg-trim').addEventListener('change', refine);
+  const save = (type, ext) => {
+    const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height;
+    const x = c.getContext('2d');
+    if (ext === 'jpg' && color === 'transparent') { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); }
+    x.drawImage(canvas, 0, 0);
+    c.toBlob(b => downloadBlob(b, `${name}-bg.${ext}`), type, 0.95);
+  };
+  $('bg-dl-png').addEventListener('click', () => save('image/png', 'png'));
+  $('bg-dl-jpg').addEventListener('click', () => save('image/jpeg', 'jpg'));
+}
 
-      container.innerHTML = `
-        ${createDropzoneHTML('bg-zone', 'bg-input', 'image/*,.heic,.heif', false, 'Drop a photo to remove its background', 'Optimized for solid walls, objects & selfies — runs 100% on-device')}
-        <div id="bg-panel" class="hidden mt-6 space-y-5">
-          <div class="liquid-glass rounded-2xl p-4 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="flex flex-wrap items-center gap-2">
-                <button type="button" id="bg-run-smart" class="ios-btn-primary px-5 py-2 text-[13px]">Remove Background</button>
-                <button type="button" id="bg-run-ai" class="ios-btn-secondary px-4 py-2 text-[13px]">AI Cutout (On-Device)</button>
-                <button type="button" id="bg-pick-btn" class="ios-btn-secondary px-4 py-2 text-[13px]">Pick BG Color</button>
-              </div>
-              <span id="bg-status" class="text-[12px]" style="color: var(--text-tertiary);">Ready</span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div><label class="flex justify-between text-[12px] font-medium mb-1" style="color: var(--text-secondary);"><span>Tolerance</span><span id="bg-tol-val">42</span></label><input id="bg-tol" type="range" min="10" max="130" value="42" class="w-full accent-[#007aff]" /></div>
-              <div><label class="flex justify-between text-[12px] font-medium mb-1" style="color: var(--text-secondary);"><span>Edge Feather</span><span id="bg-feather-val">2</span></label><input id="bg-feather" type="range" min="0" max="6" value="2" class="w-full accent-[#007aff]" /></div>
-              <div class="flex items-end"><label class="inline-flex items-center gap-2 text-[12px] font-medium cursor-pointer pb-1" style="color: var(--text-secondary);"><input id="bg-global" type="checkbox" class="accent-[#007aff]" /><span>Global match (inside cutouts)</span></label></div>
-            </div>
-          </div>
-
-          <div class="liquid-glass rounded-2xl p-4 flex flex-col items-center">
-            <div class="w-full flex items-center justify-center rounded-xl overflow-hidden p-3 min-h-[240px]"
-                 style="background-image: linear-gradient(45deg, rgba(148,163,184,0.22) 25%, transparent 25%), linear-gradient(-45deg, rgba(148,163,184,0.22) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(148,163,184,0.22) 75%), linear-gradient(-45deg, transparent 75%, rgba(148,163,184,0.22) 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0;">
-              <canvas id="bg-canvas" class="max-w-full max-h-[380px] rounded-lg shadow-sm"></canvas>
-            </div>
-          </div>
-
-          <div class="liquid-glass rounded-2xl p-4 space-y-3">
-            <div class="text-[12px] font-medium" style="color: var(--text-secondary);">Choose New Background</div>
-            <div class="flex flex-wrap items-center gap-2.5">
-              <button type="button" data-mode="transparent" class="bg-swatch px-3 py-1.5 rounded-full text-[12px] font-medium border border-slate-300 dark:border-white/20 ring-2 ring-[#007aff]">Transparent</button>
-              <button type="button" data-mode="solid" data-color="#FFFFFF" class="bg-swatch w-8 h-8 rounded-full border border-slate-300 shadow-sm" style="background:#FFFFFF" title="White"></button>
-              <button type="button" data-mode="solid" data-color="#D32F2F" class="bg-swatch w-8 h-8 rounded-full border border-slate-300 shadow-sm" style="background:#D32F2F" title="Red"></button>
-              <button type="button" data-mode="solid" data-color="#1E64B7" class="bg-swatch w-8 h-8 rounded-full border border-slate-300 shadow-sm" style="background:#1E64B7" title="Passport Blue"></button>
-              <button type="button" data-mode="solid" data-color="#DCEEFF" class="bg-swatch w-8 h-8 rounded-full border border-slate-300 shadow-sm" style="background:#DCEEFF" title="Light Blue"></button>
-              <button type="button" data-mode="solid" data-color="#111111" class="bg-swatch w-8 h-8 rounded-full border border-slate-300 shadow-sm" style="background:#111111" title="Black"></button>
-              <label class="inline-flex items-center gap-1.5 text-[12px] ml-1 cursor-pointer" style="color: var(--text-secondary);"><input id="bg-custom-color" type="color" value="#1e64b7" class="w-8 h-8 rounded-full cursor-pointer border-0 bg-transparent" /><span>Custom</span></label>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap justify-end gap-2.5">
-            <button type="button" id="bg-dl-png" class="ios-btn-secondary px-5 py-2.5 text-[14px]">Download PNG</button>
-            <button type="button" id="bg-dl-jpg" class="ios-btn-primary px-6 py-2.5 text-[14px]">Download JPEG</button>
-          </div>
-        </div>
-      `;
-
-      const canvas = document.getElementById('bg-canvas');
-      const statusEl = document.getElementById('bg-status');
-
-      const compositePreview = (targetCanvas = null, forceSolid = false) => {
-        if (!srcImg) return;
-        const c = targetCanvas || canvas;
-        const w = srcImg.width, h = srcImg.height;
-        c.width = w; c.height = h;
-        const cctx = c.getContext('2d');
-        cctx.clearRect(0, 0, w, h);
-        if (bgMode === 'solid' || forceSolid) {
-          cctx.fillStyle = bgMode === 'solid' ? bgSolidColor : '#FFFFFF';
-          cctx.fillRect(0, 0, w, h);
-        }
-        const off = document.createElement('canvas');
-        off.width = w; off.height = h;
-        const octx = off.getContext('2d');
-        octx.drawImage(srcImg, 0, 0, w, h);
-        if (maskAlpha) {
-          const imgData = octx.getImageData(0, 0, w, h);
-          const d = imgData.data;
-          for (let i = 0; i < w * h; i++) d[i * 4 + 3] = Math.min(d[i * 4 + 3], maskAlpha[i]);
-          octx.putImageData(imgData, 0, 0);
-        }
-        cctx.drawImage(off, 0, 0);
-      };
-
-      const runSmartCutout = () => {
-        if (!srcImg) return;
-        const w = srcImg.width, h = srcImg.height;
-        const off = document.createElement('canvas');
-        off.width = w; off.height = h;
-        const octx = off.getContext('2d');
-        octx.drawImage(srcImg, 0, 0, w, h);
-        const data = octx.getImageData(0, 0, w, h).data;
-        const tol = parseInt(document.getElementById('bg-tol').value, 10);
-        const feather = parseInt(document.getElementById('bg-feather').value, 10);
-        const isGlobal = document.getElementById('bg-global').checked;
-
-        // Multi-sample border palette to handle uneven lighting on walls
-        const palette = [];
-        if (pickedRGB) palette.push(pickedRGB);
-        else {
-          const stepX = Math.max(1, Math.floor(w / 12));
-          const stepY = Math.max(1, Math.floor(h / 12));
-          const pushSample = (x, y) => { const idx = (y * w + x) * 4; palette.push([data[idx], data[idx + 1], data[idx + 2]]); };
-          for (let x = 0; x < w; x += stepX) { pushSample(x, 0); pushSample(x, h - 1); }
-          for (let y = 0; y < h; y += stepY) { pushSample(0, y); pushSample(w - 1, y); }
-        }
-
-        // Shadow-tolerant perceptual distance
-        const minDist = (idx) => {
-          const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-          let best = Infinity;
-          for (let i = 0; i < palette.length; i++) {
-            const dr = r - palette[i][0], dg = g - palette[i][1], db = b - palette[i][2];
-            const dist = Math.sqrt(0.30 * dr * dr + 0.59 * dg * dg + 0.11 * db * db);
-            if (dist < best) best = dist;
-          }
-          return best;
-        };
-
-        const alpha = new Uint8ClampedArray(w * h);
-        alpha.fill(255);
-        const thresh = tol * 0.92;
-
-        if (isGlobal) {
-          for (let p = 0; p < w * h; p++) if (minDist(p * 4) <= thresh) alpha[p] = 0;
-        } else {
-          const visited = new Uint8Array(w * h);
-          const stack = [];
-          const push = (x, y) => {
-            if (x < 0 || y < 0 || x >= w || y >= h) return;
-            const p = y * w + x;
-            if (visited[p]) return;
-            if (minDist(p * 4) <= thresh) { visited[p] = 1; stack.push(p); }
-          };
-          for (let x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
-          for (let y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
-          while (stack.length) {
-            const p = stack.pop(); alpha[p] = 0;
-            const x = p % w, y = (p - x) / w;
-            push(x + 1, y); push(x - 1, y); push(x, y + 1); push(x, y - 1);
-          }
-        }
-
-        if (feather > 0) {
-          const blurred = new Uint8ClampedArray(alpha);
-          for (let y = feather; y < h - feather; y++) {
-            for (let x = feather; x < w - feather; x++) {
-              const p = y * w + x;
-              if (alpha[p] === 255 && (alpha[p - 1] === 0 || alpha[p + 1] === 0 || alpha[p - w] === 0 || alpha[p + w] === 0)) {
-                let sum = 0, cnt = 0;
-                for (let dy = -feather; dy <= feather; dy++) for (let dx = -feather; dx <= feather; dx++) { sum += alpha[(y + dy) * w + (x + dx)]; cnt++; }
-                blurred[p] = Math.round(sum / cnt);
-              }
-            }
-          }
-          maskAlpha = blurred;
-        } else maskAlpha = alpha;
-
-        compositePreview();
-        statusEl.textContent = 'Smart BG removed (on-device)';
-      };
-
-      const runAI = async () => {
-        if (!srcImg) return;
-        statusEl.textContent = 'Finding the person (first run downloads the model)...';
-        try {
-          const cut = await personCutout(srcImg);
-          const px = cut.getContext('2d').getImageData(0, 0, cut.width, cut.height).data;
-          maskAlpha = new Uint8ClampedArray(cut.width * cut.height);
-          for (let i = 0; i < maskAlpha.length; i++) maskAlpha[i] = px[i * 4 + 3];
-          compositePreview(); statusEl.textContent = 'Background removed';
-        } catch (e) {
-          console.warn(e); runSmartCutout(); statusEl.textContent = 'AI model could not load (check internet). Used colour-based removal.';
-        }
-      };
-      document.getElementById('bg-run-smart').addEventListener('click', runAI);
-      document.getElementById('bg-run-ai').addEventListener('click', runAI);
-
-      document.getElementById('bg-pick-btn').addEventListener('click', () => {
-        pickActive = !pickActive; canvas.style.cursor = pickActive ? 'crosshair' : 'default';
-        statusEl.textContent = pickActive ? 'Click the background color on the photo' : 'Ready';
-      });
-      canvas.addEventListener('click', (e) => {
-        if (!pickActive || !srcImg) return;
-        const rect = canvas.getBoundingClientRect();
-        const x = Math.min(srcImg.width - 1, Math.max(0, Math.floor((e.clientX - rect.left) * (srcImg.width / rect.width))));
-        const y = Math.min(srcImg.height - 1, Math.max(0, Math.floor((e.clientY - rect.top) * (srcImg.height / rect.height))));
-        const off = document.createElement('canvas'); off.width = srcImg.width; off.height = srcImg.height;
-        const octx = off.getContext('2d'); octx.drawImage(srcImg, 0, 0);
-        const p = octx.getImageData(x, y, 1, 1).data;
-        pickedRGB = [p[0], p[1], p[2]]; pickActive = false; canvas.style.cursor = 'default';
-        runSmartCutout();
-      });
-
-      document.getElementById('bg-tol').addEventListener('input', e => { document.getElementById('bg-tol-val').textContent = e.target.value; if (maskAlpha) runSmartCutout(); });
-      document.getElementById('bg-feather').addEventListener('input', e => { document.getElementById('bg-feather-val').textContent = e.target.value; if (maskAlpha) runSmartCutout(); });
-      document.getElementById('bg-global').addEventListener('change', () => { if (maskAlpha) runSmartCutout(); });
-
-      container.querySelectorAll('.bg-swatch').forEach(btn => {
-        btn.addEventListener('click', () => {
-          container.querySelectorAll('.bg-swatch').forEach(b => b.classList.remove('ring-2', 'ring-[#007aff]'));
-          btn.classList.add('ring-2', 'ring-[#007aff]');
-          bgMode = btn.dataset.mode; if (bgMode === 'solid') bgSolidColor = btn.dataset.color;
-          compositePreview();
-        });
-      });
-      document.getElementById('bg-custom-color').addEventListener('input', e => {
-        bgMode = 'solid'; bgSolidColor = e.target.value;
-        container.querySelectorAll('.bg-swatch').forEach(b => b.classList.remove('ring-2', 'ring-[#007aff]'));
-        compositePreview();
-      });
-
-      bindDropzone('bg-zone', 'bg-input', async ([file]) => {
-        try {
-          const { bitmap } = await decodeAnyImageToBitmap(file);
-          srcImg = bitmap; fileName = file.name.replace(/\.[^.]+$/, '');
-          maskAlpha = null; pickedRGB = null;
-          document.getElementById('bg-panel').classList.remove('hidden');
-          compositePreview();
-          statusEl.textContent = 'Click "Remove Background" or "AI Cutout"';
-        } catch { showToast('Could not load image.', 'error'); }
-      });
-
-      document.getElementById('bg-dl-png').addEventListener('click', async () => {
-        if (!srcImg) return;
-        const out = document.createElement('canvas'); compositePreview(out, false);
-        downloadBlob(await new Promise(res => out.toBlob(res, 'image/png')), `${fileName}-no-bg.png`);
-      });
-      document.getElementById('bg-dl-jpg').addEventListener('click', async () => {
-        if (!srcImg) return;
-        const out = document.createElement('canvas'); compositePreview(out, true);
-        downloadBlob(await new Promise(res => out.toBlob(res, 'image/jpeg', 0.94)), `${fileName}-bg.jpg`);
-      });
-    }
-
+  
     renderTools();
   </script>
 </body>
