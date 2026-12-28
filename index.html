@@ -2367,6 +2367,8 @@ fill('#formats',['PDF','DOCX','PPTX','JPG','PNG','HEIC'].map(t=>`<span>${t}</spa
 fill('#stats',[['13','TOOLS'],['0','UPLOADS'],['₹0','TO USE']].map(([a,b])=>`<span>${a}<em>${b}</em></span>`).join(''));
 const tools=()=>g.scrollIntoView({behavior:calm?'auto':'smooth'});
 document.querySelector('[data-go]').onclick=tools;
+// the category bar always brings the tools into view
+document.querySelectorAll('#category-nav,#category-nav-mobile').forEach(n=>n.addEventListener('click',()=>setTimeout(()=>{const f=document.getElementById('find');scrollTo({top:f.getBoundingClientRect().top+scrollY-90,behavior:calm?'auto':'smooth'})},350)));
 document.querySelector('header').addEventListener('click',e=>{if(e.target.tagName==='HEADER'){closeWorkspace();tools()}});
 document.querySelector('[data-open]').onclick=e=>openTool(e.target.dataset.open);
 const W=[...document.querySelectorAll('#about h2 span')];
